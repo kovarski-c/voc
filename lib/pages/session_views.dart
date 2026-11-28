@@ -28,7 +28,7 @@ class InterludeView extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = c.session;
     late final IconData icon;
-    late final List<Color> colors;
+    late final Tone tone; // barva ikony a tlačítka podle druhu obrazovky
     late final String title;
     late String subtitle;
     final tiles = <_Tile>[];
@@ -37,8 +37,8 @@ class InterludeView extends StatelessWidget {
 
     switch (c.interlude!) {
       case InterludeKind.reviewsDone:
-        icon = Icons.check_rounded;
-        colors = [kToneGreen.solidA, kToneGreen.solidB];
+        icon = Icons.verified_rounded;
+        tone = kToneGreen;
         title = 'Opakování hotovo';
         tiles.add(_Tile(s.reviewedInBlock, 'zopakováno', kReviewColor));
         final more = s.backlog > 0;
@@ -54,14 +54,14 @@ class InterludeView extends StatelessWidget {
               s.goalReached
                   ? 'Dnešní cíl nových slov máš splněný. Chceš se učit dál?'
                   : 'Hotovo! Začít s novými slovy?';
-          primaryLabel = 'Učit $n ${_slov(n)}';
+          primaryLabel = 'Učit se $n ${_slov(n)}';
           primary = c.startLearning;
         } else {
           subtitle = 'Dnes máš opakování hotové.';
         }
       case InterludeKind.groupDone:
-        icon = Icons.lightbulb_rounded;
-        colors = [kToneAmber.a, kToneAmber.solidA];
+        icon = Icons.verified_rounded;
+        tone = kToneAmber;
         title = 'Skupina hotová';
         subtitle =
             s.goalReached
@@ -71,15 +71,15 @@ class InterludeView extends StatelessWidget {
         if (s.skippedInBlock > 0) {
           tiles.add(_Tile(s.skippedInBlock, 'známé', kBlue));
         }
-        primaryLabel = 'Učit ${s.nextGroupCount} ${_slov(s.nextGroupCount)}';
+        primaryLabel = 'Učit se ${s.nextGroupCount} ${_slov(s.nextGroupCount)}';
         primary = c.startLearning;
       case InterludeKind.blockDone:
-        icon = Icons.emoji_events_rounded;
-        colors = [kToneBlue.solidA, kToneBlue.solidB];
+        icon = Icons.verified_rounded;
+        tone = kToneBlue;
         title = 'Dnešní dávka hotová';
         subtitle = 'Chceš pokračovat dalším blokem?';
         tiles.add(_Tile(s.newInBlock, 'nových', kBlue));
-        if (s.mode != StudyMode.learnOnly) {
+        if (s.mode != StudyMode.learnOnly || s.reviewedInBlock > 0) {
           tiles.add(_Tile(s.reviewedInBlock, 'zopakováno', kReviewColor));
         }
         if (s.skippedInBlock > 0) {
@@ -89,7 +89,7 @@ class InterludeView extends StatelessWidget {
         primary = c.nextBlock;
       case InterludeKind.allDone:
         icon = Icons.celebration_rounded;
-        colors = [kToneGreen.solidA, kToneGreen.solidB];
+        tone = kToneGreen;
         title = 'Vše hotovo';
         subtitle = 'Teď není co opakovat ani se učit.';
     }
@@ -120,24 +120,18 @@ class InterludeView extends StatelessWidget {
                   height: 120,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: colors,
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colors.last.withValues(alpha: 0.45),
-                        blurRadius: 28,
-                        offset: const Offset(0, 12),
-                      ),
-                    ],
+                    color: Colors.transparent,
+                    // gradient: LinearGradient(
+                    //  colors: colors,
+                    //  begin: Alignment.topLeft,
+                    //  end: Alignment.bottomRight,
+                    //),
                   ),
-                  child: Icon(icon, size: 62, color: Colors.white),
+                  child: Icon(icon, size: 62, color: tone.solidA),
                 ),
               ),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 16),
             Text(
               title,
               textAlign: TextAlign.center,
@@ -200,7 +194,7 @@ class InterludeView extends StatelessWidget {
               PillButton(
                 label: primaryLabel!,
                 icon: Icons.arrow_forward_rounded,
-                color: colors.last,
+                tone: tone,
                 onPressed: primary,
               ),
             const SizedBox(height: 20),

@@ -9,7 +9,9 @@ import 'package:material_ui/material_ui.dart';
 ///  3) přidej řádek do mapy [_schemes] níže.
 enum AppThemeId {
   classic('Klasické'),
-  autumn('Podzimní');
+  autumn('Podzimní'),
+  winter('Zimní'),
+  material('Podle tapety');
 
   final String label;
   const AppThemeId(this.label);
@@ -56,6 +58,25 @@ class Tone {
     required this.inkSoft,
     required this.onSolid,
   });
+
+  /// Odvodí tón z jedné barvy (pro barvy mimo paletu, např. úrovně).
+  /// Výplň je barva smíchaná s povrchem; text se přibližuje k černé
+  /// (světlé téma) nebo k bílé (tmavé téma), aby měl vždy kontrast.
+  factory Tone.fromColor(Color c, {bool? isDark, Color? surface}) {
+    final darkMode = isDark ?? palette.dark;
+    final surf = surface ?? kSurface;
+    final toward = darkMode ? Colors.white : Colors.black;
+    return Tone(
+      a: Color.lerp(c, surf, 0.85)!,
+      b: Color.lerp(c, surf, 0.70)!,
+      accent: c,
+      solidA: c,
+      solidB: c,
+      ink: Color.lerp(c, toward, 0.45)!,
+      inkSoft: Color.lerp(c, toward, 0.25)!,
+      onSolid: Colors.white,
+    );
+  }
 
   /// Měkký přechod výplně; [alpha] < 1 ho zesvětlí (pro menší prvky).
   LinearGradient soft([double alpha = 1]) => LinearGradient(
@@ -135,7 +156,6 @@ const AppPalette kClassicLightPalette = AppPalette(
   toneBlue: Tone(
     a: Color(0xFFC4D8FF),
     b: Color.fromARGB(255, 230, 231, 251),
-    //b: Color.fromARGB(255, 233, 228, 245),
     accent: Color(0xFF2F6FED),
     solidA: Color(0xFF2F6FED),
     solidB: Color.fromARGB(255, 106, 77, 235),
@@ -156,7 +176,6 @@ const AppPalette kClassicLightPalette = AppPalette(
   toneAmber: Tone(
     a: Color(0xFFFFE1A0),
     b: Color.fromARGB(255, 251, 241, 210),
-    //b: Color(0xFFFFCBB4),
     accent: Color.fromARGB(255, 217, 140, 16),
     solidA: Color(0xFFFFB300),
     solidB: Color(0xFFFF7A45),
@@ -201,39 +220,25 @@ const AppPalette kAutumnLightPalette = AppPalette(
     inkSoft: Color(0xFF8A3B22),
     onSolid: Color(0xFFFFE9DD),
   ),
-
   toneGreen: Tone(
-    a: Color(0xFFD4DEA8), // Ideální střed: jemně zlatavá, už ne tak tmavá
-    b: Color(0xFFE5ECC7), // Pevná, ale o kousek světlejší smetanová zeleň
-    accent: Color(0xFF536625), // Čitelná zemitá olivová pro ikony
-    solidA: Color(
-      0xFF758F35,
-    ), // Zlatavě olivová se správnou svítivostí pro glow
-    solidB: Color(
-      0xFF52661F,
-    ), // Hlubší přechod pro hloubku, ale akorát vyvážený
-    ink: Color(0xFF24300D), // Pevná lesní zeleň pro skvělý kontrast nadpisů
-    inkSoft: Color(0xFF4A5B1D), // Měkký, ale dobře čitelný podtón
-    onSolid: Color(0xFFF4F8EA), // Světlý text na plném zeleném podkladu
+    a: Color(0xFFD4DEA8),
+    b: Color(0xFFE5ECC7),
+    accent: Color(0xFF536625),
+    solidA: Color(0xFF758F35),
+    solidB: Color(0xFF52661F),
+    ink: Color(0xFF24300D),
+    inkSoft: Color(0xFF4A5B1D),
+    onSolid: Color(0xFFF4F8EA),
   ),
-
   toneAmber: Tone(
-    a: Color(
-      0xFFF7D19E,
-    ), // O kousek jasnější a šťavnatější medový tón (více života)
-    b: Color(
-      0xFFF0E0CB,
-    ), // Pevnější, hřejivější krémová (tak akorát, aby nebyla světlá ani moc tmavá)
-    accent: Color(0xFF8C4C0C), // Výraznější hnědo-jantarová pro čitelné ikony
-    solidA: Color(
-      0xFFE89E0A,
-    ), // Živější, svítivější žluto-jantarová pro silnější glow
-    solidB: Color(
-      0xFFC77800,
-    ), // Hlubší zlatavý přechod, který tomu dodá hloubku
-    ink: Color(0xFF422705), // Sytá čokoládová pro skvělý kontrast nadpisů
-    inkSoft: Color(0xFF704313), // Hřejivá hnědá podtónu
-    onSolid: Color(0xFFFFF9EE), // Světlý text na plném pozadí
+    a: Color(0xFFF7D19E),
+    b: Color(0xFFF0E0CB),
+    accent: Color(0xFF8C4C0C),
+    solidA: Color(0xFFE89E0A),
+    solidB: Color(0xFFC77800),
+    ink: Color(0xFF422705),
+    inkSoft: Color(0xFF704313),
+    onSolid: Color(0xFFFFF9EE),
   ),
   toneNeutral: Tone(
     a: Color(0xFFE5D7C7),
@@ -244,6 +249,63 @@ const AppPalette kAutumnLightPalette = AppPalette(
     ink: Color(0xFF47382C),
     inkSoft: Color(0xFF6E5B4C),
     onSolid: Color(0xFFFFF9F2),
+  ),
+);
+
+/// Zima (light): purpurová a světle modrá na jemném zimním podkladu.
+const AppPalette kWinterLightPalette = AppPalette(
+  bg: Color(0xFFF7F5FA),
+  blue: Color(0xFF7A3E8A),
+  ink: Color(0xFF241A2E),
+  muted: Color(0xFF6B5F78),
+  track: Color(0xFFE9E4F0),
+  faint: Color(0xFFC2B8CE),
+  offBg: Color(0xFFEEEAF5),
+  offBorder: Color(0xFFD8D0E6),
+  inactShieldBg: Color(0xFFEEEAF5),
+  inactShieldTxt: Color(0xFF6B5F78),
+  actShieldTxt: Color(0xFFFFFFFF),
+  purpleA: Color(0xFF8E449E),
+  purpleB: Color(0xFF5E296B),
+  toneBlue: Tone(
+    a: Color(0xFFE3D4F2),
+    b: Color(0xFFF1E9FA),
+    accent: Color(0xFF6B3480),
+    solidA: Color(0xFF8749A1),
+    solidB: Color(0xFF642E7A),
+    ink: Color(0xFF341442),
+    inkSoft: Color(0xFF552469),
+    onSolid: Color(0xFFFAF5FF),
+  ),
+  toneGreen: Tone(
+    a: Color(0xFFD2E6E0),
+    b: Color(0xFFE8F4F0),
+    accent: Color(0xFF236B5C),
+    solidA: Color(0xFF348776),
+    solidB: Color(0xFF206355),
+    ink: Color(0xFF103830),
+    inkSoft: Color(0xFF1D574B),
+    onSolid: Color(0xFFF0FAF7),
+  ),
+  toneAmber: Tone(
+    a: Color(0xFFD2E8FC),
+    b: Color(0xFFEAF4FE),
+    accent: Color(0xFF2569A8),
+    solidA: Color(0xFF4B94D6),
+    solidB: Color(0xFF2A70B0),
+    ink: Color(0xFF123659),
+    inkSoft: Color(0xFF215382),
+    onSolid: Color(0xFFF2F8FF),
+  ),
+  toneNeutral: Tone(
+    a: Color(0xFFE4E0EC),
+    b: Color(0xFFF2EFF7),
+    accent: Color(0xFF5E576E),
+    solidA: Color(0xFF7D758F),
+    solidB: Color(0xFF5E5670),
+    ink: Color(0xFF322D3E),
+    inkSoft: Color(0xFF534C66),
+    onSolid: Color(0xFFFAF9FC),
   ),
 );
 
@@ -353,7 +415,6 @@ const AppPalette kAutumnDarkPalette = AppPalette(
     inkSoft: Color(0xFFE0B97E),
     onSolid: Color(0xFFFFF9EE),
   ),
-  // Podzimní tmavé schéma (pozadí 0xFF17120E, karty 0xFF241C16):
   toneNeutral: Tone(
     a: Color(0xFF3A2E25),
     b: Color(0xFF2E241D),
@@ -366,6 +427,133 @@ const AppPalette kAutumnDarkPalette = AppPalette(
   ),
 );
 
+/// Zima (dark): tmavá purpurová a světle modrá na hlubokém zimním podkladu.
+const AppPalette kWinterDarkPalette = AppPalette(
+  dark: true,
+  bg: Color(0xFF14101B),
+  surface: Color(0xFF1F1929),
+  blue: Color(0xFFB378C9),
+  ink: Color(0xFFF2ECF8),
+  muted: Color(0xFFA396B5),
+  track: Color(0xFF2F263D),
+  faint: Color(0xFF635678),
+  offBg: Color(0xFF261F33),
+  offBorder: Color(0xFF382E4A),
+  inactShieldBg: Color(0xFF2F263D),
+  inactShieldTxt: Color(0xFFA396B5),
+  actShieldTxt: Color(0xFFFFFFFF),
+  purpleA: Color(0xFFC076D1),
+  purpleB: Color(0xFF8A499C),
+  toneBlue: Tone(
+    a: Color(0xFF382047),
+    b: Color(0xFF2B1A3A),
+    accent: Color(0xFFD09AE6),
+    solidA: Color(0xFF9C5BB5),
+    solidB: Color(0xFF753B8C),
+    ink: Color(0xFFF4E6FA),
+    inkSoft: Color(0xFFD5B6E3),
+    onSolid: Color(0xFFFCF6FF),
+  ),
+  toneGreen: Tone(
+    a: Color(0xFF1B3A35),
+    b: Color(0xFF172F2C),
+    accent: Color(0xFF6AC4B2),
+    solidA: Color(0xFF348776),
+    solidB: Color(0xFF206355),
+    ink: Color(0xFFD7F5EE),
+    inkSoft: Color(0xFF9FD9CD),
+    onSolid: Color(0xFFF0FAF7),
+  ),
+  toneAmber: Tone(
+    a: Color(0xFF1C354D),
+    b: Color(0xFF172A3E),
+    accent: Color(0xFF7CC0FA),
+    solidA: Color(0xFF4B94D6),
+    solidB: Color(0xFF2A70B0),
+    ink: Color(0xFFDCEEFF),
+    inkSoft: Color(0xFFA5D2FA),
+    onSolid: Color(0xFFF2F8FF),
+  ),
+  toneNeutral: Tone(
+    a: Color(0xFF2E273B),
+    b: Color(0xFF241E30),
+    accent: Color(0xFFB7AEC9),
+    solidA: Color(0xFF7D758F),
+    solidB: Color(0xFF5E5670),
+    ink: Color(0xFFE7E2F2),
+    inkSoft: Color(0xFFB8B0C9),
+    onSolid: Color(0xFFFAF9FC),
+  ),
+);
+
+/// Převod systémového / tapetového [ColorScheme] (Material You) na [AppPalette].
+AppPalette paletteFromColorScheme(ColorScheme scheme, {required bool dark}) {
+  final fallback = dark ? kClassicDarkPalette : kClassicLightPalette;
+  final bg = scheme.surface;
+  final surface =
+      dark
+          ? Color.lerp(scheme.surfaceContainerLow, Colors.white, 0.03)!
+          : Color.lerp(scheme.surface, Colors.white, 0.75)!;
+  final ink = scheme.onSurface;
+  final muted = scheme.onSurfaceVariant;
+  final blue = scheme.primary;
+  final track = scheme.surfaceContainerHighest;
+  final faint = scheme.outlineVariant;
+  final offBg = scheme.surfaceContainerLow;
+  final offBorder = scheme.outlineVariant;
+
+  Tone buildTone(Color seed, Color container, Color onContainer) {
+    return Tone(
+      a: container,
+      b: Color.lerp(container, surface, 0.45)!,
+      accent: seed,
+      solidA: seed,
+      solidB: Color.lerp(seed, dark ? Colors.black : Colors.white, 0.22)!,
+      ink: onContainer,
+      inkSoft: Color.lerp(onContainer, ink, 0.35)!,
+      onSolid: dark ? Colors.black : Colors.white,
+    );
+  }
+
+  return AppPalette(
+    dark: dark,
+    bg: bg,
+    surface: surface,
+    blue: blue,
+    ink: ink,
+    muted: muted,
+    track: track,
+    faint: faint,
+    offBg: offBg,
+    offBorder: offBorder,
+    inactShieldBg: track,
+    inactShieldTxt: muted,
+    actShieldTxt: scheme.onPrimary,
+    purpleA: scheme.tertiary,
+    purpleB: scheme.secondary,
+    toneBlue: buildTone(
+      scheme.primary,
+      scheme.primaryContainer,
+      scheme.onPrimaryContainer,
+    ),
+    toneGreen: buildTone(
+      scheme.secondary,
+      scheme.secondaryContainer,
+      scheme.onSecondaryContainer,
+    ),
+    toneAmber: buildTone(
+      scheme.tertiary,
+      scheme.tertiaryContainer,
+      scheme.onTertiaryContainer,
+    ),
+    toneNeutral: buildTone(
+      scheme.outline,
+      scheme.surfaceContainerHigh,
+      scheme.onSurface,
+    ),
+  );
+}
+
 /// Světlá a tmavá paleta jednoho schématu.
 class _Scheme {
   final AppPalette light;
@@ -374,12 +562,22 @@ class _Scheme {
 }
 
 /// Registr schémat: každá hodnota [AppThemeId] musí mít řádek.
+/// U [AppThemeId.material] se používá [paletteForDynamic] s tapetovým ColorScheme.
 const Map<AppThemeId, _Scheme> _schemes = {
   AppThemeId.classic: _Scheme(kClassicLightPalette, kClassicDarkPalette),
   AppThemeId.autumn: _Scheme(kAutumnLightPalette, kAutumnDarkPalette),
+  AppThemeId.winter: _Scheme(kWinterLightPalette, kWinterDarkPalette),
+  AppThemeId.material: _Scheme(kClassicLightPalette, kClassicDarkPalette),
 };
 
-AppPalette paletteFor(AppThemeId id, {required bool dark}) {
+AppPalette paletteFor(
+  AppThemeId id, {
+  required bool dark,
+  ColorScheme? dynamicScheme,
+}) {
+  if (id == AppThemeId.material && dynamicScheme != null) {
+    return paletteFromColorScheme(dynamicScheme, dark: dark);
+  }
   final s = _schemes[id] ?? _schemes[AppThemeId.classic]!;
   return dark ? s.dark : s.light;
 }

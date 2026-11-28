@@ -17,7 +17,7 @@ class Tip {
 /// Nic se neukládá: tip se vybere z čísla studijního dne, takže je celý den
 /// stejný a každý další den se vystřídá druh i obsah.
 class Tips {
-  static const _wordsTitle = 'Tip k učení';
+  static const _wordsTitle = 'Mnemotechnická pomůcka';
   static const _appTitle = 'Tip k aplikaci';
 
   static String _withExample(String base, String? example) =>
@@ -60,14 +60,13 @@ class Tips {
 
   static List<Tip> _appTips() => [
     for (final t in [
-      'Tlačítko „Už umím“ používej upřímně: přeskočené slovo se vrátí až za '
+      'Tlačítko „Už umím“ používej upřímně: takto označené slovo se vrátí až za '
           'zhruba ${Scheduler.skipStabilityDays.round()} dní.',
       'Tlačítko „Neučit“ u nového slova ho vyřadí: už ho neuvidíš a nepočítá '
           'se do pokroku. „Umím“ ho naopak ještě zařadí do opakování. '
-          'Vyřazená slova vrátíš v seznamu slov.',
-      'Žárovka vlevo nahoře při učení otevře tipy k zapamatování slov a '
-          'vysvětlení tlačítek. Při učení tě nerušíme, tipy se otevřou jen '
-          'klepnutím.',
+          'Vyřazená slova vrátíš pomocí ikonky tužky v seznamu slov.',
+      'Žárovka vlevo nahoře v učení otevře tipy k zapamatování slov a '
+          'vysvětlení tlačítek.',
       'Poslední odpovědi můžeš vrátit šipkou zpět.',
       'Která strana karty je první (rodný, nebo učený jazyk), se přepíná '
           'na domovské stránce.',
@@ -78,6 +77,11 @@ class Tips {
       'Nový studijní den začíná ve ${Scheduler.dayStartHour}:00 ráno, takže '
           'učení po půlnoci se ještě počítá do předchozího dne.',
       'V nastavení můžeš znovu určit svou úroveň testem nebo ručním výběrem.',
+      'Pokud je tvůj denní cíl nových slov menší než 3, sada se ti automaticky '
+          'doplní volnými slovy k opakování, aby se ti nová slova netočila pořád '
+          'dokola. Pokud už máš ale vše procvičeno, nic se nedoplní.',
+      'V nastavení si můžeš upravit denní cíle, kolik nových slov se chceš naučit '
+          'a kolik karet celkem projít. Pokud cíl splníš, vybarví se ti sloupec v grafu. ',
       if (Reminder.supported)
         'V nastavení zapneš připomínku, která ti pohlídá sérii.',
     ])

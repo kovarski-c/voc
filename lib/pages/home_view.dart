@@ -609,13 +609,10 @@ class _DirectionPicker extends StatelessWidget {
                   decoration: BoxDecoration(
                     // Neaktivní výplň má barvu podkladu (neprůhledná), jinak by
                     // při animaci stín prosvítal a problikl by tmavě.
-                    color:
-                        c.cs.directionMode == e.key ? kSurface : kTrack,
+                    color: c.cs.directionMode == e.key ? kSurface : kTrack,
                     borderRadius: BorderRadius.circular(12),
                     boxShadow:
-                        c.cs.directionMode == e.key
-                            ? softShadow(0.08)
-                            : null,
+                        c.cs.directionMode == e.key ? softShadow(0.08) : null,
                   ),
                   child: Text(
                     e.value,

@@ -32,6 +32,7 @@ class _Style {
   final String subtitle;
   final LevelStep? level; // u úrovně se místo kruhu kreslí štít
   final String? hint; // u úrovně: co s ní můžeš dělat
+  final Tone? tone; // tón tlačítka; null = odvodí se z colors.last (úrovně)
   const _Style(
     this.icon,
     this.colors,
@@ -39,6 +40,7 @@ class _Style {
     this.subtitle, [
     this.level,
     this.hint,
+    this.tone,
   ]);
 }
 
@@ -50,6 +52,9 @@ _Style _styleOf(Achievement a, int total, List<LevelStep> levels) {
         [kToneGreen.solidA, kToneGreen.solidB],
         'Denní cíl splněn',
         'Dnes máš hotovo ${a.value} karet.',
+        null,
+        null,
+        kToneGreen,
       );
     case AchievementType.streak:
       return _Style(
@@ -57,6 +62,9 @@ _Style _styleOf(Achievement a, int total, List<LevelStep> levels) {
         [kToneAmber.solidA, kToneAmber.solidB],
         '${a.value} dní v řadě',
         'Učíš se už ${a.value} dní po sobě.',
+        null,
+        null,
+        kToneAmber,
       );
     case AchievementType.milestone:
       return _Style(
@@ -64,6 +72,9 @@ _Style _styleOf(Achievement a, int total, List<LevelStep> levels) {
         [kToneAmber.a, kToneAmber.solidA],
         '${a.value} slov',
         'Naučených slov: ${a.value}.',
+        null,
+        null,
+        kToneAmber,
       );
     case AchievementType.level:
       final lv = levels.firstWhere((l) => l.code == a.code);
@@ -97,21 +108,26 @@ class _AchievementDialog extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
         child: SingleChildScrollView(
-         child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < list.length; i++) ...[
-              if (i > 0) const SizedBox(height: 22),
-              _Row(style: _styleOf(list[i], total, levels)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < list.length; i++) ...[
+                if (i > 0) const SizedBox(height: 22),
+                _Row(style: _styleOf(list[i], total, levels)),
+              ],
+              const SizedBox(height: 26),
+              Builder(
+                builder: (_) {
+                  final style = _styleOf(list.first, total, levels);
+                  return PillButton(
+                    label: 'Pokračovat',
+                    tone: style.tone ?? Tone.fromColor(style.colors.last),
+                    onPressed: () => Navigator.of(context).pop(),
+                  );
+                },
+              ),
             ],
-            const SizedBox(height: 26),
-            PillButton(
-              label: 'Pokračovat',
-              color: _styleOf(list.first, total, levels).colors.last,
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ],
-        ),
+          ),
         ),
       ),
     );
@@ -140,18 +156,7 @@ class _Row extends StatelessWidget {
                     height: 92,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: style.colors,
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: style.colors.last.withValues(alpha: 0.45),
-                          blurRadius: 22,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
+                      color: style.colors.first,
                     ),
                     child: Icon(style.icon, size: 50, color: Colors.white),
                   ),

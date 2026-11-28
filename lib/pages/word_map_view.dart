@@ -41,19 +41,43 @@ class WordMapView extends StatelessWidget {
 
     final levels = c.levels;
 
+    final nextBadge =
+        Motivation.milestones
+            .where((m) => m > c.badgeCount && m <= c.totalWords)
+            .firstOrNull;
+    final nextLevel =
+        levels
+            .where(
+              (l) =>
+                  !c.levelCodes.contains(l.code) &&
+                  l.threshold > c.learnedCount,
+            )
+            .firstOrNull;
+
     return ListView(
       padding: EdgeInsets.fromLTRB(side, 4, side, 24),
       children: [
         if (levels.isNotEmpty) ...[
           Padding(
             padding: EdgeInsets.only(left: 4, bottom: 10),
-            child: Text(
-              'Úrovně slovní zásoby',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: kMuted,
-              ),
+            child: Row(
+              children: [
+                Text(
+                  'Úrovně slovní zásoby',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: kMuted,
+                  ),
+                ),
+                if (nextLevel != null) ...[
+                  const SizedBox(width: 8),
+                  _NextPill(
+                    remaining: nextLevel.threshold - c.learnedCount,
+                    tone: kToneBlue,
+                  ),
+                ],
+              ],
             ),
           ),
           Wrap(
@@ -87,14 +111,25 @@ class WordMapView extends StatelessWidget {
           const SizedBox(height: 22),
         ],
         Padding(
-          padding: EdgeInsets.only(left: 4, bottom: 10),
-          child: Text(
-            'Odznaky',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: kMuted,
-            ),
+          padding: const EdgeInsets.only(left: 4, bottom: 10),
+          child: Row(
+            children: [
+              Text(
+                'Odznaky',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: kMuted,
+                ),
+              ),
+              if (nextBadge != null) ...[
+                const SizedBox(width: 8),
+                _NextPill(
+                  remaining: nextBadge - c.badgeCount,
+                  tone: kToneAmber,
+                ),
+              ],
+            ],
           ),
         ),
         Wrap(
@@ -308,4 +343,29 @@ class _Badge extends StatelessWidget {
       ),
     );
   }
+}
+
+class _NextPill extends StatelessWidget {
+  final int remaining;
+  final Tone tone;
+  const _NextPill({required this.remaining, required this.tone});
+
+  static String _slov(int n) => n == 1 ? 'slovo' : (n <= 4 ? 'slova' : 'slov');
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    decoration: BoxDecoration(
+      gradient: tone.soft(),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      'ještě $remaining ${_slov(remaining)}',
+      style: TextStyle(
+        fontSize: 11.5,
+        fontWeight: FontWeight.w700,
+        color: tone.accent,
+      ),
+    ),
+  );
 }

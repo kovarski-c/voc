@@ -32,6 +32,17 @@ class TipCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (tip.title == "Mnemotechnická pomůcka") ...[
+                  Text(
+                    tip.title,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: tone.accent,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                ],
                 Text(
                   tip.text,
                   style: TextStyle(fontSize: 14, height: 1.35, color: kInk),

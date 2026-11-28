@@ -193,18 +193,15 @@ class StudySession {
           .toList()
         ..sort();
 
-  /// Kolik zbývá do dnešního cíle nových slov (0 = splněn). V režimu
-  /// "Jen učení" se cíl nehlídá.
+  /// Kolik zbývá do dnešního cíle nových slov (0 = splněn). Cíl se hlídá
+  /// ve všech režimech včetně "Jen učení"; po jeho splnění je další učení navíc.
   int get goalRemaining {
-    if (mode == StudyMode.learnOnly || newWordsGoal == null) return 1 << 20;
+    if (newWordsGoal == null) return 1 << 20;
     return math.max(0, newWordsGoal!() - (learnedToday?.call() ?? 0));
   }
 
   /// Cíl nových slov na dnes je splněný (další učení je navíc).
-  bool get goalReached =>
-      mode != StudyMode.learnOnly &&
-      newWordsGoal != null &&
-      goalRemaining == 0;
+  bool get goalReached => newWordsGoal != null && goalRemaining == 0;
 
   /// Kolik nových slov se přidá ke skupině [group] (rozpracovaná slova).
   /// Rozpracovaná slova (kromě vrácených po chybě) se do cíle započítají,
@@ -425,9 +422,15 @@ class StudySession {
         }),
       );
     }
-    // Malá skupina: doplní se splatnými opakováními (jen mimo "Jen učení").
+    // Malá skupina (třeba kvůli nízkému cíli nových slov): doplní se splatnými
+    // opakováními, aby se jedno slovo nevracelo pořád dokola. V "Jen učení"
+    // se doplňuje do plné skupiny (groupSize) po jednom opakování za každou
+    // chybějící kartu, jinak do minGroup po [fillerPerMissing].
     var fillerCount = 0;
-    if (mode != StudyMode.learnOnly && group.length < minGroup) {
+    final learnOnly = mode == StudyMode.learnOnly;
+    final padTo = learnOnly ? groupSize : minGroup;
+    final perMissing = learnOnly ? 1 : fillerPerMissing;
+    if (group.length < padTo) {
       final now = _clock().millisecondsSinceEpoch;
       final fillers =
           cards.entries
@@ -440,7 +443,7 @@ class StudySession {
               )
               .toList()
             ..sort((a, b) => a.value.dueMs.compareTo(b.value.dueMs));
-      final take = (minGroup - group.length) * fillerPerMissing;
+      final take = (padTo - group.length) * perMissing;
       for (final e in fillers.take(take)) {
         _queue.add(e.key);
         fillerCount++;
