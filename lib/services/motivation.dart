@@ -88,6 +88,9 @@ class Motivation {
         final missed = gap - 1;
         if (s.freezes >= missed) {
           s.freezes -= missed;
+          for (var d = last + 1; d < today; d++) {
+            s.days[d] = 2;
+          }
           s.streak++;
         } else {
           s.streak = 1;
@@ -97,6 +100,7 @@ class Motivation {
     if (s.streak % 7 == 0 && s.freezes < maxFreezes) s.freezes++;
     s.bestStreak = math.max(s.bestStreak, s.streak);
     s.lastActiveDay = today;
+    s.days[today] = 1;
     s.scheduleSave();
     if (streakMarks.contains(s.streak)) {
       return Achievement(AchievementType.streak, s.streak);

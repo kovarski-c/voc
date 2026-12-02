@@ -18,12 +18,14 @@ class HomeView extends StatelessWidget {
   final void Function(StudyMode mode) onStart;
   final VoidCallback onOpenSettings;
   final VoidCallback onChangeCourse;
+  final VoidCallback onOpenStats;
 
   const HomeView({
     super.key,
     required this.c,
     required this.onStart,
     required this.onChangeCourse,
+    required this.onOpenStats,
     required this.onOpenSettings,
   });
 
@@ -41,6 +43,10 @@ class HomeView extends StatelessWidget {
     final bothEnabled = due + learning + unseen > 0;
     final reviewEnabled = learned > 0;
     final learnEnabled = learning + unseen > 0;
+
+    final isChristmasTheme =
+        identical(palette, kChristmasLightPalette) ||
+        identical(palette, kChristmasDarkPalette);
 
     final reviewSubtitle =
         due > 0
@@ -67,8 +73,12 @@ class HomeView extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _Header(c: c, onTap: onChangeCourse),
-                      const SizedBox(height: 18),
+                      _Header(
+                        c: c,
+                        onTap: onChangeCourse,
+                        onOpenStats: onOpenStats,
+                      ),
+                      const SizedBox(height: 8),
 
                       if (c.settings.showTips) ...[
                         const SizedBox(height: 12),
@@ -85,6 +95,7 @@ class HomeView extends StatelessWidget {
                         newGoal: c.newWordsGoal,
                         levels: c.levels,
                         level: c.currentLevel,
+                        studied: c.badgeCount,
                       ),
                       const SizedBox(height: 12),
                       Row(
@@ -197,11 +208,15 @@ class HomeView extends StatelessWidget {
                       ),
                       const SizedBox(height: 20),
                       WeekChart(
-                        week: c.lastDays(7),
-                        previousWeek: c.lastDays(7, endOffset: 7),
+                        history: c.lastDays(187),
                         goal: c.dailyGoal,
                         newGoal: c.newWordsGoal,
                       ),
+                      SizedBox(height: 14),
+                      if (isChristmasTheme) ...[
+                        const SizedBox(height: 14),
+                        Image.asset('assets/images/advent.png'),
+                      ],
                     ],
                   ),
                 ),
@@ -215,7 +230,12 @@ class HomeView extends StatelessWidget {
 class _Header extends StatelessWidget {
   final StudyController c;
   final VoidCallback onTap;
-  const _Header({required this.c, required this.onTap});
+  final VoidCallback onOpenStats;
+  const _Header({
+    required this.c,
+    required this.onTap,
+    required this.onOpenStats,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -314,7 +334,10 @@ class _Header extends StatelessWidget {
         const SizedBox(width: 10),
         Tooltip(
           message: 'Série dní (nejdelší: ${c.bestStreak})',
-          child: Container(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onOpenStats,
+            child: Container(
             height: 46,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
@@ -342,6 +365,7 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
+          ),
         ),
       ],
     );
@@ -358,6 +382,7 @@ class _ProgressCard extends StatelessWidget {
   final int newGoal;
   final List<LevelStep> levels;
   final LevelStep? level;
+  final int studied;
 
   const _ProgressCard({
     required this.learned,
@@ -369,6 +394,7 @@ class _ProgressCard extends StatelessWidget {
     required this.newGoal,
     required this.levels,
     required this.level,
+    required this.studied,
   });
 
   @override
@@ -379,6 +405,9 @@ class _ProgressCard extends StatelessWidget {
     // přechod pruhu = barvy štítu aktuální úrovně (light -> dark)
     final startColor = level?.light ?? Color.lerp(darkColor, kTrack, 0.3)!;
     final paleStart = Color.lerp(startColor, kTrack, 0.5)!;
+    String _slov(int n) =>
+        n == 1 ? 'slovo' : (n >= 2 && n <= 4 ? 'slova' : 'slov');
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -393,7 +422,7 @@ class _ProgressCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '$learned',
+                '$studied',
                 style: TextStyle(
                   fontSize: 34,
                   fontWeight: FontWeight.w800,
@@ -405,10 +434,13 @@ class _ProgressCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 3),
                 child: Text(
-                  'z $total slov',
+                  studied == learned
+                      ? 'z $total ${_slov(studied)}'
+                      : '${_slov(studied)} naučeno',
                   style: TextStyle(fontSize: 15, color: kMuted),
                 ),
               ),
+
               const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -459,7 +491,7 @@ class _ProgressCard extends StatelessWidget {
               _Dot(lightColor),
               const SizedBox(width: 6),
               Text(
-                'naučeno $learned',
+                'znám $learned z $total',
                 style: TextStyle(fontSize: 12, color: kMuted),
               ),
               const Spacer(),

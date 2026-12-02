@@ -1,3 +1,5 @@
+import 'package:dynamic_color/dynamic_color.dart';
+import 'package:flutter/material.dart' as fm show ColorScheme;
 import 'package:material_ui/material_ui.dart';
 
 import 'courses.dart';
@@ -10,6 +12,47 @@ import 'services/settings_store.dart';
 import 'services/streak_store.dart';
 import 'study_controller.dart';
 import 'theme.dart';
+
+/// dynamic_color vrací ColorScheme z Flutteru, aplikace používá ten z balíku
+/// material_ui (jiný typ), proto se barvy přepíšou jedna po druhé.
+ColorScheme? _fromFlutter(fm.ColorScheme? s) =>
+    s == null
+        ? null
+        : ColorScheme(
+          brightness: s.brightness,
+          primary: s.primary,
+          onPrimary: s.onPrimary,
+          primaryContainer: s.primaryContainer,
+          onPrimaryContainer: s.onPrimaryContainer,
+          secondary: s.secondary,
+          onSecondary: s.onSecondary,
+          secondaryContainer: s.secondaryContainer,
+          onSecondaryContainer: s.onSecondaryContainer,
+          tertiary: s.tertiary,
+          onTertiary: s.onTertiary,
+          tertiaryContainer: s.tertiaryContainer,
+          onTertiaryContainer: s.onTertiaryContainer,
+          error: s.error,
+          onError: s.onError,
+          errorContainer: s.errorContainer,
+          onErrorContainer: s.onErrorContainer,
+          surface: s.surface,
+          onSurface: s.onSurface,
+          surfaceContainerLowest: s.surfaceContainerLowest,
+          surfaceContainerLow: s.surfaceContainerLow,
+          surfaceContainer: s.surfaceContainer,
+          surfaceContainerHigh: s.surfaceContainerHigh,
+          surfaceContainerHighest: s.surfaceContainerHighest,
+          onSurfaceVariant: s.onSurfaceVariant,
+          outline: s.outline,
+          outlineVariant: s.outlineVariant,
+          shadow: s.shadow,
+          scrim: s.scrim,
+          inverseSurface: s.inverseSurface,
+          onInverseSurface: s.onInverseSurface,
+          inversePrimary: s.inversePrimary,
+          surfaceTint: s.surfaceTint,
+        );
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,6 +73,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   List<Course> _courses = const [];
   StudyController? _controller;
   StreakStore? _streak; // série společná pro všechny kurzy
+  ColorScheme? _lightDynamic;
+  ColorScheme? _darkDynamic;
 
   @override
   void initState() {
@@ -50,14 +95,18 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     if (state != AppLifecycleState.resumed) _controller?.flush();
   }
 
-  /// Paleta podle schématu, režimu a jasu systému.
-  AppPalette _resolvePalette(AppSettings s) => paletteFor(
-    s.theme,
-    dark: resolveDark(
+  /// Paleta podle schématu, režimu, jasu systému a případně tapety.
+  AppPalette _resolvePalette(AppSettings s) {
+    final isDark = resolveDark(
       s.appearance,
       WidgetsBinding.instance.platformDispatcher.platformBrightness,
-    ),
-  );
+    );
+    return paletteFor(
+      s.theme,
+      dark: isDark,
+      dynamicScheme: isDark ? _darkDynamic : _lightDynamic,
+    );
+  }
 
   void _syncTheme() {
     final s = _settings;
@@ -181,31 +230,44 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         onBackToLanguage: _backToLanguage,
       );
     }
-    return MaterialApp(
-      navigatorKey: _nav,
-      title: 'Voc | Learn words from most useful',
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: palette.dark ? Brightness.dark : Brightness.light,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: kBlue,
-          brightness: palette.dark ? Brightness.dark : Brightness.light,
-        ),
-        scaffoldBackgroundColor: kBg,
-        sliderTheme: SliderThemeData(
-          tickMarkShape: SliderTickMarkShape.noTickMark,
-          activeTrackColor: kToneBlue.a,
-          thumbColor: kBlue,
-          valueIndicatorColor: kBlue,
-          trackHeight: 7,
-        ),
-        switchTheme: SwitchThemeData(
-          thumbColor: WidgetStateProperty.all(kBlue),
-          trackColor: WidgetStateProperty.all(kToneBlue.a),
-          trackOutlineColor: WidgetStateProperty.all(kToneBlue.a),
-        ),
-      ),
-      home: home,
+
+    return DynamicColorBuilder(
+      builder: (lightDynamic, darkDynamic) {
+        _lightDynamic = _fromFlutter(lightDynamic);
+        _darkDynamic = _fromFlutter(darkDynamic);
+        dynamicLightScheme = _lightDynamic;
+        dynamicDarkScheme = _darkDynamic;
+        if (_settings != null) {
+          palette = _resolvePalette(_settings!);
+        }
+
+        return MaterialApp(
+          navigatorKey: _nav,
+          title: 'Voc | Learn words from most useful',
+          theme: ThemeData(
+            useMaterial3: true,
+            brightness: palette.dark ? Brightness.dark : Brightness.light,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: kBlue,
+              brightness: palette.dark ? Brightness.dark : Brightness.light,
+            ),
+            scaffoldBackgroundColor: kBg,
+            sliderTheme: SliderThemeData(
+              tickMarkShape: SliderTickMarkShape.noTickMark,
+              activeTrackColor: kToneBlue.a,
+              thumbColor: kBlue,
+              valueIndicatorColor: kBlue,
+              trackHeight: 7,
+            ),
+            switchTheme: SwitchThemeData(
+              thumbColor: WidgetStateProperty.all(kBlue),
+              trackColor: WidgetStateProperty.all(kToneBlue.a),
+              trackOutlineColor: WidgetStateProperty.all(kToneBlue.a),
+            ),
+          ),
+          home: home,
+        );
+      },
     );
   }
 }

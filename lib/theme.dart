@@ -11,7 +11,8 @@ enum AppThemeId {
   classic('Klasické'),
   autumn('Podzimní'),
   winter('Zimní'),
-  material('Podle tapety');
+  material('Podle tapety'),
+  christmas('Vánoční');
 
   final String label;
   const AppThemeId(this.label);
@@ -309,6 +310,63 @@ const AppPalette kWinterLightPalette = AppPalette(
   ),
 );
 
+/// Vánoční (light): hřejivý krémový podklad, teplá fialová #430541 (hlavní), teplá jedlová (opakování), pomeranč (učení).
+const AppPalette kChristmasLightPalette = AppPalette(
+  bg: Color(0xFFFAF5F3),
+  blue: Color(0xFF430541),
+  ink: Color(0xFF240B1F),
+  muted: Color(0xFF735A68),
+  track: Color(0xFFEDE2DE),
+  faint: Color(0xFFC9B6B5),
+  offBg: Color(0xFFF3E9E6),
+  offBorder: Color(0xFFE0CFCB),
+  inactShieldBg: Color(0xFFF3E9E6),
+  inactShieldTxt: Color(0xFF735A68),
+  actShieldTxt: Color(0xFFFFFFFF),
+  purpleA: Color(0xFF6E1665),
+  purpleB: Color(0xFF430541),
+  toneBlue: Tone(
+    a: Color(0xFFEED5E8),
+    b: Color(0xFFF7E9F2),
+    accent: Color(0xFF430541),
+    solidA: Color(0xFF6E1665),
+    solidB: Color(0xFF430541),
+    ink: Color(0xFF2E0429),
+    inkSoft: Color(0xFF591450),
+    onSolid: Color(0xFFFFF5FC),
+  ),
+  toneGreen: Tone(
+    a: Color(0xFFD8E6CC),
+    b: Color(0xFFEBF2E1),
+    accent: Color(0xFF2F6327),
+    solidA: Color(0xFF427D36),
+    solidB: Color(0xFF27541F),
+    ink: Color(0xFF173612),
+    inkSoft: Color(0xFF2B5922),
+    onSolid: Color(0xFFF3FAF0),
+  ),
+  toneAmber: Tone(
+    a: Color(0xFFFCE0BA),
+    b: Color(0xFFFEF0D8),
+    accent: Color(0xFFD66415),
+    solidA: Color(0xFFF28222),
+    solidB: Color(0xFFCC5C0E),
+    ink: Color(0xFF4F2003),
+    inkSoft: Color(0xFF803708),
+    onSolid: Color(0xFFFFF8EE),
+  ),
+  toneNeutral: Tone(
+    a: Color(0xFFE8DDD9),
+    b: Color(0xFFF4ECE9),
+    accent: Color(0xFF665359),
+    solidA: Color(0xFF857077),
+    solidB: Color(0xFF665359),
+    ink: Color(0xFF382A2F),
+    inkSoft: Color(0xFF5C4A50),
+    onSolid: Color(0xFFFAF7F6),
+  ),
+);
+
 /// Klasické schéma, tmavý režim: téměř černé pozadí, tmavě šedé karty.
 const AppPalette kClassicDarkPalette = AppPalette(
   dark: true,
@@ -486,6 +544,65 @@ const AppPalette kWinterDarkPalette = AppPalette(
   ),
 );
 
+/// Vánoční (dark): hluboký teplý švestkový podklad (#430541), zářivá purpurová, teplá jedlová a pomeranč.
+const AppPalette kChristmasDarkPalette = AppPalette(
+  dark: true,
+  bg: Color(0xFF160812),
+  surface: Color(0xFF240F1E),
+  blue: Color(0xFFD96EC9),
+  ink: Color(0xFFF8EEF3),
+  muted: Color(0xFFB397A8),
+  track: Color(0xFF361A2E),
+  faint: Color(0xFF6E4862),
+  offBg: Color(0xFF2B1324),
+  offBorder: Color(0xFF422138),
+  inactShieldBg: Color(0xFF361A2E),
+  inactShieldTxt: Color(0xFFB397A8),
+  actShieldTxt: Color(0xFFFFFFFF),
+  purpleA: Color(0xFFA32B93),
+  purpleB: Color(0xFF6B0F61),
+  toneBlue: Tone(
+    a: Color(0xFF430541),
+    b: Color(0xFF30082B),
+    accent: Color(0xFFE887DA),
+    solidA: Color(0xFFA32B93),
+    solidB: Color(0xFF6B0F61),
+    ink: Color(0xFFFAE6F6),
+    inkSoft: Color(0xFFE0AED8),
+    onSolid: Color(0xFFFFF5FC),
+  ),
+  toneGreen: Tone(
+    a: Color(0xFF223B1B),
+    b: Color(0xFF1A2E14),
+    accent: Color(0xFF82C96B),
+    solidA: Color(0xFF4A8C38),
+    solidB: Color(0xFF2E6120),
+    ink: Color(0xFFDEF7D5),
+    inkSoft: Color(0xFFAEDB9E),
+    onSolid: Color(0xFFF3FAF0),
+  ),
+  toneAmber: Tone(
+    a: Color(0xFF472712),
+    b: Color(0xFF381E0E),
+    accent: Color(0xFFED7E1F),
+    solidA: Color.fromARGB(255, 220, 118, 28),
+    solidB: Color(0xFFC45B0C),
+    ink: Color(0xFFFFE4C9),
+    inkSoft: Color(0xFFE6B587),
+    onSolid: Color(0xFFFFF8EE),
+  ),
+  toneNeutral: Tone(
+    a: Color(0xFF361E2E),
+    b: Color(0xFF291623),
+    accent: Color(0xFFC7ACB9),
+    solidA: Color(0xFF8A6C7B),
+    solidB: Color(0xFF664E5B),
+    ink: Color(0xFFF0E2E9),
+    inkSoft: Color(0xFFC7ACB9),
+    onSolid: Color(0xFFFAF7F8),
+  ),
+);
+
 /// Převod systémového / tapetového [ColorScheme] (Material You) na [AppPalette].
 AppPalette paletteFromColorScheme(ColorScheme scheme, {required bool dark}) {
   final fallback = dark ? kClassicDarkPalette : kClassicLightPalette;
@@ -505,10 +622,10 @@ AppPalette paletteFromColorScheme(ColorScheme scheme, {required bool dark}) {
   Tone buildTone(Color seed, Color container, Color onContainer) {
     return Tone(
       a: container,
-      b: Color.lerp(container, surface, 0.45)!,
+      b: container,
       accent: seed,
       solidA: seed,
-      solidB: Color.lerp(seed, dark ? Colors.black : Colors.white, 0.22)!,
+      solidB: seed,
       ink: onContainer,
       inkSoft: Color.lerp(onContainer, ink, 0.35)!,
       onSolid: dark ? Colors.black : Colors.white,
@@ -568,15 +685,36 @@ const Map<AppThemeId, _Scheme> _schemes = {
   AppThemeId.autumn: _Scheme(kAutumnLightPalette, kAutumnDarkPalette),
   AppThemeId.winter: _Scheme(kWinterLightPalette, kWinterDarkPalette),
   AppThemeId.material: _Scheme(kClassicLightPalette, kClassicDarkPalette),
+  AppThemeId.christmas: _Scheme(kChristmasLightPalette, kChristmasDarkPalette),
 };
+
+/// Poslední schémata z tapety (Material You). Nastavuje je main.dart, aby je
+/// viděl i náhled v nastavení; null = zařízení tapetové barvy nenabízí.
+ColorScheme? dynamicLightScheme;
+ColorScheme? dynamicDarkScheme;
+
+// Cache: stejné schéma vrací stejný objekt, takže `identical` v main.dart
+// pozná, že se nic nezměnilo (jinak by se celá aplikace překreslovala při
+// každé změně v controlleru).
+final Map<bool, (ColorScheme, AppPalette)> _dynamicCache = {};
+
+AppPalette _dynamicPalette(ColorScheme scheme, bool dark) {
+  final hit = _dynamicCache[dark];
+  if (hit != null && hit.$1 == scheme) return hit.$2;
+  final p = paletteFromColorScheme(scheme, dark: dark);
+  _dynamicCache[dark] = (scheme, p);
+  return p;
+}
 
 AppPalette paletteFor(
   AppThemeId id, {
   required bool dark,
   ColorScheme? dynamicScheme,
 }) {
-  if (id == AppThemeId.material && dynamicScheme != null) {
-    return paletteFromColorScheme(dynamicScheme, dark: dark);
+  if (id == AppThemeId.material) {
+    final scheme =
+        dynamicScheme ?? (dark ? dynamicDarkScheme : dynamicLightScheme);
+    if (scheme != null) return _dynamicPalette(scheme, dark);
   }
   final s = _schemes[id] ?? _schemes[AppThemeId.classic]!;
   return dark ? s.dark : s.light;

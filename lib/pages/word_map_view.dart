@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../services/motivation.dart';
 import '../study_controller.dart';
 import '../theme.dart';
+import '../widgets/badge_shield.dart';
 import '../widgets/level_shield.dart';
 import '../widgets/tone_button.dart';
 
@@ -34,16 +35,13 @@ class WordMapView extends StatelessWidget {
     final cols = ((w - 40 + gap) / (tile + gap)).floor();
     final side = (w - (cols * tile + (cols - 1) * gap)) / 2;
     final bands = c.bandStats();
-    final badges =
-        Motivation.milestones
-            .where((m) => m <= c.totalWords || c.badges.contains(m))
-            .toList();
+    final badges = c.visibleBadges;
 
     final levels = c.levels;
 
     final nextBadge =
         Motivation.milestones
-            .where((m) => m > c.badgeCount && m <= c.totalWords)
+            .where((m) => m > c.badgeCount && m <= c.maxBadgeCount)
             .firstOrNull;
     final nextLevel =
         levels
@@ -137,7 +135,7 @@ class WordMapView extends StatelessWidget {
           runSpacing: 12,
           children: [
             for (final m in badges)
-              _Badge(value: m, earned: c.badges.contains(m)),
+              _Badge(value: m, visible: badges, earned: c.badges.contains(m)),
           ],
         ),
         const SizedBox(height: 22),
@@ -308,7 +306,12 @@ class _Tile extends StatelessWidget {
 class _Badge extends StatelessWidget {
   final int value;
   final bool earned;
-  const _Badge({required this.value, required this.earned});
+  final List<int> visible;
+  const _Badge({
+    required this.value,
+    required this.visible,
+    required this.earned,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -316,19 +319,11 @@ class _Badge extends StatelessWidget {
       width: 56,
       child: Column(
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              // sytý přechod žluté z palety aplikace, bez barevné záře
-              color: earned ? kToneAmber.solidA : kTrack,
-            ),
-            child: Icon(
-              Icons.military_tech_rounded,
-              size: 28,
-              color: earned ? kToneAmber.onSolid : kFaint,
-            ),
+          BadgeShield(
+            milestone: value,
+            visible: visible,
+            earned: earned,
+            width: 48,
           ),
           const SizedBox(height: 4),
           Text(

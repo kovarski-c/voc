@@ -10,6 +10,7 @@ import 'storage.dart';
 /// Stav série před jednou akcí (pro tlačítko Zpět).
 class StreakSnapshot {
   final int streak, bestStreak, lastActiveDay, freezes, countDay, countToday;
+  final Map<int, int> days;
   const StreakSnapshot(
     this.streak,
     this.bestStreak,
@@ -17,6 +18,7 @@ class StreakSnapshot {
     this.freezes,
     this.countDay,
     this.countToday,
+    this.days,
   );
 }
 
@@ -34,6 +36,9 @@ class StreakStore {
   /// Studijní den, pro který platí [countToday] (počet karet za den).
   int countDay = 0;
   int countToday = 0;
+
+  /// Historie série po dnech: studijní den -> 1 = série (ohníček), 2 = zmrazeno.
+  final Map<int, int> days = {};
 
   /// Kolik karet je dnes hotových (ve všech kurzech dohromady).
   int cardsToday(int today) => countDay == today ? countToday : 0;
@@ -56,6 +61,7 @@ class StreakStore {
     freezes,
     countDay,
     countToday,
+    Map.of(days),
   );
 
   void restore(StreakSnapshot s) {
@@ -65,6 +71,51 @@ class StreakStore {
     freezes = s.freezes;
     countDay = s.countDay;
     countToday = s.countToday;
+    days
+      ..clear()
+      ..addAll(s.days);
+    scheduleSave();
+  }
+
+  /// Verze doplnění historie: 2 = dosazena i dřívější (přerušená) aktivita.
+  int daysVersion = 0;
+
+  /// Jednorázové doplnění historie pro existující sérii z denních statistik
+  /// aktuálního kurzu: dny s aspoň [minCards] kartami jsou série, mezery uvnitř
+  /// aktuální série (nejvýš [maxGap] dní v kuse) zmrazení a aktivní dny z
+  /// dřívějších sérií se doplní taky. Den, kdy se studovalo jen v jiném kurzu,
+  /// se tak může omylem ukázat jako zmrazený nebo chybět.
+  void seedDays(Map<int, List<int>> history, int minCards, int maxGap) {
+    if (daysVersion >= 2) return;
+    daysVersion = 2;
+    if (days.isEmpty && lastActiveDay != 0 && streak > 0) {
+      days[lastActiveDay] = 1;
+      if (history.isNotEmpty) {
+        final earliest = history.keys.reduce(math.min);
+        var left = streak - 1;
+        var d = lastActiveDay - 1;
+        final pending = <int>[];
+        while (left > 0 && d >= earliest) {
+          final h = history[d];
+          if (h != null && h[0] + h[1] >= minCards) {
+            for (final f in pending) {
+              days[f] = 2;
+            }
+            pending.clear();
+            days[d] = 1;
+            left--;
+          } else {
+            pending.add(d);
+            if (pending.length > maxGap) break;
+          }
+          d--;
+        }
+      }
+    }
+    // aktivní dny z historie mimo aktuální sérii (dřívější, přerušené série)
+    for (final e in history.entries) {
+      if (e.value[0] + e.value[1] >= minCards) days.putIfAbsent(e.key, () => 1);
+    }
     scheduleSave();
   }
 
@@ -89,6 +140,10 @@ class StreakStore {
         s.freezes = (m['f'] as num?)?.toInt() ?? 0;
         s.countDay = (m['cd'] as num?)?.toInt() ?? 0;
         s.countToday = (m['cn'] as num?)?.toInt() ?? 0;
+        s.daysVersion = (m['dv'] as num?)?.toInt() ?? 0;
+        (m['dy'] as Map<String, dynamic>?)?.forEach(
+          (k, v) => s.days[int.parse(k)] = (v as num).toInt(),
+        );
         return s;
       } catch (e) {
         debugPrint('Poškozený soubor se sérií: $e');
@@ -178,6 +233,8 @@ class StreakStore {
           'f': freezes,
           'cd': countDay,
           'cn': countToday,
+          'dv': daysVersion,
+          'dy': {for (final e in days.entries) '${e.key}': e.value},
         }),
       );
     } catch (e) {

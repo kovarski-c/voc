@@ -41,9 +41,9 @@ class TwoToneProgressBar extends StatelessWidget {
             width: width,
             height: height,
             decoration: BoxDecoration(
-              color: end == null ? color : null,
-              gradient:
-                  end == null ? null : LinearGradient(colors: [color, end]),
+              color: color,
+              //gradient:
+              //    end == null ? null : LinearGradient(colors: [color, end]),
               borderRadius: radius,
             ),
           );

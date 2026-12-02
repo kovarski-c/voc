@@ -15,8 +15,9 @@ class Scheduler {
   /// První ověření proběhne až za tuto dobu.
   static const double skipStabilityDays = 14;
 
-  /// Kolik správných odpovědí v řadě potřebuje karta v učení.
-  static int target(CardProgress p) => p.relearn ? 2 : 3;
+  /// Kolik správných odpovědí v řadě potřebuje karta v učení (vždy 3,
+  /// i po zapomenutí, aby odpovídal počet bublinek).
+  static int target(CardProgress p) => 3;
 
   /// Odhad pravděpodobnosti vybavení po t dnech při stabilitě s (90 % při t == s).
   static double retrievability(double t, double s) =>

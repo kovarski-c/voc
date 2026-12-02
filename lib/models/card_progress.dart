@@ -7,7 +7,7 @@ enum CardKind { newCard, learning, review }
 class CardInfo {
   final CardKind kind;
   final int streak; // správné odpovědi v řadě (jen učení)
-  final int target; // kolik jich je potřeba (3, po chybě 2)
+  final int target; // kolik jich je potřeba (vždy 3)
   final double confidence; // 0..1 (jen opakování)
 
   const CardInfo({

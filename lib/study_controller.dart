@@ -73,6 +73,14 @@ class StudyController extends ChangeNotifier {
     }
     // Série se mohla dostat přes hranici (např. po převzetí ze starých kurzů).
     Motivation.creditStreak(streakStore, DateTime.now());
+    // Starší série bez historie po dnech: doplnit z denních statistik.
+    streakStore.seedDays(
+      store.history,
+      Motivation.streakMinCards,
+      Motivation.maxFreezes,
+    );
+    _seedVocab();
+    _recordVocab();
     await syncReminder();
   }
 
@@ -126,6 +134,7 @@ class StudyController extends ChangeNotifier {
             .where((p) => p.fromPlacement && p.stage == CardStage.review)
             .length;
     store.badges.removeWhere((m) => m > badgeCount);
+    _recordVocab();
     Motivation.syncSilently(store, course.levels, learnedCount);
     store.scheduleSave();
     _rebuildView();
@@ -210,6 +219,18 @@ class StudyController extends ChangeNotifier {
   /// Slova naučená uživatelem pro odznaky (bez slov z úvodního testu).
   int get badgeCount => math.max(0, learnedCount - store.badgeBase);
 
+  /// Nejvyšší odznak, jehož jde ještě dosáhnout: slova, která uživatel už
+  /// naučil, plus ta, která se může naučit. Slova z testu a "Už umím" se
+  /// nepočítají.
+  int get maxBadgeCount => math.max(0, totalWords - store.badgeBase);
+
+  /// Odznaky, které se ukazují: dosažitelné a už získané. Podle jejich
+  /// pořadí se rozdělí barevná škála.
+  List<int> get visibleBadges =>
+      Motivation.milestones
+          .where((m) => m <= maxBadgeCount || store.badges.contains(m))
+          .toList();
+
   /// Slova s jistotou aspoň 75 %.
   int get solidCount =>
       store.cards.entries
@@ -249,6 +270,65 @@ class StudyController extends ChangeNotifier {
     return out;
   }
 
+  // --- pokročilé statistiky ---
+  static final DateTime _epoch = DateTime.utc(2020, 1, 1);
+
+  /// Studijní den "dnes".
+  int get today => Scheduler.studyDayNumber(DateTime.now());
+
+  /// Kalendářní datum studijního dne (UTC půlnoc, jen pro popisky).
+  static DateTime dateOf(int day) => _epoch.add(Duration(days: day));
+
+  /// Stav dne v sérii: 0 = nic, 1 = ohníček, 2 = zmrazená série.
+  int streakDayState(int day) {
+    final v = streakStore.days[day];
+    if (v != null) return v;
+    // dny po poslední aktivitě, které by zmrazení ještě pokrylo
+    if (day > streakStore.lastActiveDay && day < today && streak > 0) return 2;
+    return 0;
+  }
+
+  /// Nejstarší den, o kterém je v sérii záznam (nebo dnešek).
+  int get firstStreakDay =>
+      streakStore.days.isEmpty
+          ? today
+          : streakStore.days.keys.reduce(math.min);
+
+  void _recordVocab() => store.vocab[today] = learnedCount;
+
+  /// Z denních statistik dopočítá růst slovní zásoby zpětně od dneška.
+  void _seedVocab() {
+    if (store.vocab.isNotEmpty || store.cards.isEmpty) return;
+    var cur = learnedCount;
+    final first =
+        store.history.isEmpty ? today : store.history.keys.reduce(math.min);
+    for (var d = today; d >= first; d--) {
+      store.vocab[d] = cur;
+      cur = math.max(0, cur - (store.history[d]?[1] ?? 0));
+    }
+    store.vocab[first - 1] = cur;
+    store.scheduleSave();
+  }
+
+  /// Růst slovní zásoby za posledních [span] dní ([null] = odvždy), jeden bod
+  /// na den; dny bez záznamu přebírají poslední známou hodnotu.
+  List<VocabPoint> vocabSeries(int? span) {
+    final v = store.vocab;
+    if (v.isEmpty) return const [];
+    final first = v.keys.reduce(math.min);
+    final from = span == null ? first : math.max(first, today - span + 1);
+    var cur = 0;
+    final before = v.keys.where((k) => k <= from);
+    if (before.isNotEmpty) cur = v[before.reduce(math.max)]!;
+    final out = <VocabPoint>[];
+    for (var d = from; d <= today; d++) {
+      if (v[d] != null) cur = v[d]!;
+      if (d == today) cur = learnedCount;
+      out.add(VocabPoint(d, dateOf(d), cur));
+    }
+    return out;
+  }
+
   // --- úrovně slovní zásoby ---
   /// Úrovně, kterých lze v tomto seznamu dosáhnout.
   List<LevelStep> get levels => Levels.reachable(course.levels, totalWords);
@@ -265,6 +345,7 @@ class StudyController extends ChangeNotifier {
   }
 
   void _afterProgress() {
+    _recordVocab();
     _pending.addAll(
       Motivation.update(
         store: store,
@@ -358,11 +439,11 @@ class StudyController extends ChangeNotifier {
     final p = store.cards[i];
     if (p == null) return const CardInfo(kind: CardKind.newCard);
     if (p.stage == CardStage.learning) {
-      // Vždy 3 bublinky; karta po chybě má první už vyplněnou.
+      // Vždy 3 bublinky; po chybě se začíná znovu od 0.
       return CardInfo(
         kind: CardKind.learning,
-        streak: p.streak + (p.relearn ? 1 : 0),
-        target: 3,
+        streak: p.streak,
+        target: Scheduler.target(p),
       );
     }
     return CardInfo(
@@ -429,6 +510,7 @@ class StudyController extends ChangeNotifier {
     while (_pending.length > u.pendingLen) {
       _pending.removeLast();
     }
+    _recordVocab();
     _changed();
   }
 
@@ -496,7 +578,12 @@ class StudyController extends ChangeNotifier {
   void skipIntro() {
     if (!session.isIntro) return;
     _pushUndo();
+    final before = learnedCount;
     session.skipIntro();
+    // "Už umím" není slovo naučené uživatelem: neráží do odznaků a ubírá
+    // z těch, kterých jde ještě dosáhnout (stejně jako slova z úvodního testu)
+    final added = learnedCount - before;
+    if (added > 0) store.badgeBase += added;
     _afterProgress();
     _changed();
   }

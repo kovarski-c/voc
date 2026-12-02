@@ -664,7 +664,7 @@ class StudySession {
         onCardDone?.call(false, p.dueMs <= nowMs);
         phaseDone++;
       } else {
-        // Zapomenuté slovo: zpět do učení (2 správně v řadě), dnes se vrátí brzy.
+        // Zapomenuté slovo: zpět do učení (3 správně v řadě), dnes se vrátí brzy.
         cards[c] = CardProgress(
           stage: CardStage.learning,
           streak: 0,

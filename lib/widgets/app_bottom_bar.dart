@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 
-/// Spodní lišta se čtyřmi ikonami: domů, karty, seznam slov, nastavení.
+/// Spodní lišta s ikonami: domů, karty, seznam slov, statistiky, nastavení.
 class AppBottomBar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onTap;
@@ -13,9 +13,10 @@ class AppBottomBar extends StatelessWidget {
     Icons.home_rounded,
     Icons.style_rounded,
     Icons.format_list_bulleted_rounded,
+    Icons.bar_chart_rounded,
     Icons.settings_rounded,
   ];
-  static const _labels = ['Domů', 'Karty', 'Seznam slov', 'Nastavení'];
+  static const _labels = ['Domů', 'Karty', 'Seznam slov', 'Statistiky', 'Nastavení'];
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +80,7 @@ class _NavItem extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           height: 50,
-          margin: const EdgeInsets.symmetric(horizontal: 6),
+          margin: const EdgeInsets.symmetric(horizontal: 3),
           decoration: BoxDecoration(
             color: selected ? kBlue.withValues(alpha: 0.10) : kBlue.withValues(alpha: 0),
             borderRadius: BorderRadius.circular(18),

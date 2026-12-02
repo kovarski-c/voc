@@ -591,13 +591,15 @@ class _ThemeOption extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: selected ? kBlue : Colors.black12,
-            width: selected ? 2 : 1,
+            width: 2, // stálá šířka, ať se dlaždice při výběru nezvětší
           ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            SizedBox(
+              height: 20, // stálá výška řádku (fajfka je 20 px, kolečka 18)
+              child: Row(
               children: [
                 for (final tone in [p.toneBlue, p.toneGreen, p.toneAmber])
                   Container(
@@ -613,6 +615,7 @@ class _ThemeOption extends StatelessWidget {
                 if (selected)
                   Icon(Icons.check_circle_rounded, size: 20, color: kBlue),
               ],
+            ),
             ),
             const SizedBox(height: 10),
             Text(

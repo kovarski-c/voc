@@ -12,6 +12,7 @@ class StatsSnapshot {
   final int day;
   final List<int>? today;
   final int streak, bestStreak, lastActiveDay, freezes, goalCelebratedDay;
+  final int badgeBase;
   const StatsSnapshot(
     this.day,
     this.today,
@@ -20,6 +21,7 @@ class StatsSnapshot {
     this.lastActiveDay,
     this.freezes,
     this.goalCelebratedDay,
+    this.badgeBase,
   );
 }
 
@@ -45,6 +47,10 @@ class ProgressStore {
   /// (třetí číslo je podmnožina prvního: opakování karet, které v okamžiku
   /// odpovědi opravdu měly termín, bez předčasných opakování)
   final Map<int, List<int>> history = {};
+
+  /// Počet naučených slov na konci dne (studijní den -> slov). Z toho je graf
+  /// růstu slovní zásoby.
+  final Map<int, int> vocab = {};
   int streak = 0;
   int bestStreak = 0;
   int lastActiveDay = 0;
@@ -93,6 +99,7 @@ class ProgressStore {
       lastActiveDay,
       freezes,
       goalCelebratedDay,
+      badgeBase,
     );
   }
 
@@ -107,6 +114,7 @@ class ProgressStore {
     lastActiveDay = s.lastActiveDay;
     freezes = s.freezes;
     goalCelebratedDay = s.goalCelebratedDay;
+    badgeBase = s.badgeBase;
     scheduleSave();
   }
 
@@ -160,6 +168,7 @@ class ProgressStore {
         } catch (_) {}
         cards.clear();
         history.clear();
+        vocab.clear();
         prioritized.clear();
         excluded.clear();
       }
@@ -175,6 +184,9 @@ class ProgressStore {
       // starší záznamy bez třetího čísla: všechna opakování braná jako po termínu
       history[int.parse(k)] = [l[0], l[1], l.length > 2 ? l[2] : l[0]];
     });
+    (m['vc'] as Map<String, dynamic>?)?.forEach(
+      (k, v) => vocab[int.parse(k)] = (v as num).toInt(),
+    );
     streak = (m['s'] as num?)?.toInt() ?? 0;
     bestStreak = (m['b'] as num?)?.toInt() ?? 0;
     lastActiveDay = (m['l'] as num?)?.toInt() ?? 0;
@@ -190,9 +202,11 @@ class ProgressStore {
 
   Map<String, dynamic> _statsJson() {
     final today = Scheduler.studyDayNumber(DateTime.now());
-    history.removeWhere((day, _) => day < today - 180);
+    // denní statistiky se drží ~4 roky (graf po týdnech, měsících a letech)
+    history.removeWhere((day, _) => day < today - 1460);
     return {
       'h': {for (final e in history.entries) '${e.key}': e.value},
+      'vc': {for (final e in vocab.entries) '${e.key}': e.value},
       's': streak,
       'b': bestStreak,
       'l': lastActiveDay,

@@ -126,7 +126,7 @@ class Reminder {
           // Série ještě žije jen do konce tohoto dne.
           title = 'Je čas na procvičování';
           body =
-              'Zopakuj si ${Motivation.streakMinCards} ${_slovicek(Motivation.streakMinCards)} a tvá série bude $streak ${_dni(streak)} dlooouuuhá';
+              'Zopakuj si ${Motivation.streakMinCards} ${_slovicek(Motivation.streakMinCards)} a tvá série bude ${streak + 1} ${_dni(streak + 1)} dlooouuuhá';
         } else {
           title = 'Jak zesílit svou slovní zásobu?';
           body =

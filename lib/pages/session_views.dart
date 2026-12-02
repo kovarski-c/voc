@@ -330,6 +330,8 @@ class _PracticeViewState extends State<PracticeView> {
       ..showSnackBar(
         SnackBar(
           content: const Text('Slovo vyřazeno, už ho neuvidíš.'),
+          persist: false,
+          duration: Duration(seconds: 4),
           action: SnackBarAction(
             label: 'Vrátit',
             onPressed: () => c.restoreWord(key),

@@ -6,6 +6,33 @@ import '../models/day_stat.dart';
 import '../theme.dart';
 
 const _dayShort = ['po', 'út', 'st', 'čt', 'pá', 'so', 'ne'];
+const _monthShort = [
+  'led',
+  'úno',
+  'bře',
+  'dub',
+  'kvě',
+  'čvn',
+  'čvc',
+  'srp',
+  'zář',
+  'říj',
+  'lis',
+  'pro',
+];
+
+/// Jednotka sloupců: den, týden, měsíc, rok.
+enum _Grain {
+  day('Dny', 7, 1),
+  week('Týdny', 8, 7),
+  month('Měsíce', 12, 30),
+  year('Roky', 4, 365);
+
+  final String label;
+  final int window; // kolik sloupců je vidět
+  final int days; // zhruba kolik dní má jedno období (násobí denní cíle)
+  const _Grain(this.label, this.window, this.days);
+}
 
 String _newWords(int n) =>
     n == 1 ? 'nové slovo' : (n >= 2 && n <= 4 ? 'nová slova' : 'nových slov');
@@ -16,17 +43,22 @@ String _newWords(int n) =>
 /// Přerušovaná šedá čára = denní cíl, tmavá = cíl nových slov; fajfka nad
 /// sloupcem = splněny oba cíle (denní i nových slov). Vybraný den má obrys a tučný popisek.
 class WeekChart extends StatefulWidget {
-  final List<DayStat> week; // 7 dní, poslední = dnes
-  final List<DayStat> previousWeek; // předchozích 7 dní (srovnání)
+  /// Historie po dnech od nejstaršího, poslední = dnes. Okno 7 dní se po ní
+  /// posouvá, proto má být delší než 14 dní (typicky 187 = 180 + rezerva).
+  final List<DayStat> history;
   final int goal; // denní cíl (zopakované + naučené)
   final int newGoal; // cíl nových slov za den
 
+  /// Nabídnout přepnutí na týdny, měsíce a roky (sloupce pak ukazují součty
+  /// za období). Pak má být [history] delší (stačí pár let).
+  final bool grains;
+
   const WeekChart({
     super.key,
-    required this.week,
-    required this.previousWeek,
+    required this.history,
     required this.goal,
     required this.newGoal,
+    this.grains = false,
   });
 
   @override
@@ -35,13 +67,15 @@ class WeekChart extends StatefulWidget {
 
 class _WeekChartState extends State<WeekChart> {
   int? _selected;
+  int _offset = 0; // o kolik období je okno posunuté do minulosti
+  _Grain _grain = _Grain.day;
 
   static const double _chartHeight = 140;
   // Místo nad nejvyšším sloupcem pro fajfku; sloupce se do něj nikdy nedostanou.
   static const double _topReserve = 18;
   static const double _plotHeight = _chartHeight - _topReserve;
   static const double _gutter = 28; // šířka osy y vlevo
-  static const double _barWidth = 24;
+  double _barW = 24; // u hustých grafů (měsíce) se zužuje
   static const double _bubbleW = 118;
   static const double _bubbleH = 58;
 
@@ -57,24 +91,49 @@ class _WeekChartState extends State<WeekChart> {
 
   @override
   Widget build(BuildContext context) {
-    final week = widget.week;
+    final all = _periods(widget.history);
+    final win = _grain.window;
+    final end = all.length - _offset;
+    final week = all.sublist(math.max(0, end - win), end);
+    final previousWeek = all.sublist(
+      math.max(0, end - 2 * win),
+      math.max(0, end - win),
+    );
     final newThis = week.fold<int>(0, (a, d) => a + d.learned);
-    final newPrev = widget.previousWeek.fold<int>(0, (a, d) => a + d.learned);
+    final newPrev = previousWeek.fold<int>(0, (a, d) => a + d.learned);
     final anyActivity = week.any((d) => d.total > 0);
+    final String than;
+    if (_grain != _Grain.day) {
+      than = 'v předchozím období';
+    } else {
+      than = _offset == 0 ? 'než minulý týden' : 'než předchozí týden';
+    }
 
     final diff = newThis - newPrev;
     String? compare;
     Color compareColor = kMuted;
     if (!anyActivity) {
-      compare = 'Dnešní sloupec čeká na první slovo.';
+      compare =
+          _offset == 0 && _grain == _Grain.day
+              ? 'Dnešní sloupec čeká na první slovo.'
+              : null;
     } else if (newPrev > 0) {
       if (diff > 0) {
-        compare = 'o $diff víc než minulý týden';
+        compare =
+            _grain == _Grain.day
+                ? 'o $diff víc $than'
+                : 'o $diff víc než $than';
         compareColor = kToneBlue.accent;
       } else if (diff < 0) {
-        compare = 'o ${-diff} méně než minulý týden';
+        compare =
+            _grain == _Grain.day
+                ? 'o ${-diff} méně $than'
+                : 'o ${-diff} méně než $than';
       } else {
-        compare = 'stejně jako minulý týden';
+        compare =
+            _grain == _Grain.day
+                ? 'stejně jako ${than.replaceFirst('než ', '')}'
+                : 'stejně jako $than';
       }
     }
 
@@ -91,7 +150,7 @@ class _WeekChartState extends State<WeekChart> {
           Row(
             children: [
               Text(
-                'Posledních 7 dní',
+                _title(week),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -99,6 +158,17 @@ class _WeekChartState extends State<WeekChart> {
                 ),
               ),
               const Spacer(),
+              _arrow(
+                Icons.chevron_left_rounded,
+                'Předchozí období',
+                _offset < all.length - win ? () => _shift(1) : null,
+              ),
+              _arrow(
+                Icons.chevron_right_rounded,
+                'Následující období',
+                _offset > 0 ? () => _shift(-1) : null,
+              ),
+              const SizedBox(width: 2),
               // ? = vysvětlení grafu; větší plocha pro klepnutí než ikona
               InkResponse(
                 onTap: _showLegend,
@@ -137,8 +207,144 @@ class _WeekChartState extends State<WeekChart> {
             ),
           const SizedBox(height: 18),
           _chart(week),
+          if (widget.grains) ...[const SizedBox(height: 12), _grainPicker()],
         ],
       ),
+    );
+  }
+
+  // ------------------------------------------------------------ posun
+  void _shift(int by) => setState(() {
+    _offset = math.max(0, _offset + by);
+    _selected = null;
+  });
+
+  Widget _arrow(IconData icon, String tip, VoidCallback? onTap) {
+    return Tooltip(
+      message: tip,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 20,
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: Icon(
+            icon,
+            size: 26,
+            color: onTap == null ? kFaint.withValues(alpha: 0.5) : kMuted,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Sloučí denní statistiky do týdnů (od pondělí), měsíců nebo roků.
+  List<DayStat> _periods(List<DayStat> days) {
+    if (_grain == _Grain.day) return days;
+    int key(DayStat d) => switch (_grain) {
+      _Grain.week => d.day - (d.date.weekday - 1),
+      _Grain.month => d.date.year * 12 + d.date.month,
+      _ => d.date.year,
+    };
+    final out = <DayStat>[];
+    int? cur;
+    var first = days.isEmpty ? null : days.first;
+    var rev = 0, lrn = 0;
+    void flush() {
+      if (first != null) out.add(DayStat(first!.day, first!.date, rev, lrn));
+    }
+
+    for (final d in days) {
+      final k = key(d);
+      if (cur != null && k != cur) {
+        flush();
+        first = d;
+        rev = 0;
+        lrn = 0;
+      }
+      cur = k;
+      rev += d.reviewed;
+      lrn += d.learned;
+    }
+    if (cur != null) flush();
+    // období začíná prvním dnem skupiny; u týdnů posuneme na pondělí
+    return [
+      for (final p in out)
+        _grain == _Grain.week
+            ? DayStat(
+              p.day - (p.date.weekday - 1),
+              p.date.subtract(Duration(days: p.date.weekday - 1)),
+              p.reviewed,
+              p.learned,
+            )
+            : p,
+    ];
+  }
+
+  String _title(List<DayStat> w) {
+    if (_offset == 0) {
+      return switch (_grain) {
+        _Grain.day => 'Posledních 7 dní',
+        _Grain.week => 'Po týdnech',
+        _Grain.month => 'Po měsících',
+        _Grain.year => 'Po letech',
+      };
+    }
+    if (w.isEmpty) return '';
+    String f(DateTime d) => switch (_grain) {
+      _Grain.day || _Grain.week => '${d.day}. ${d.month}. ${d.year}',
+      _Grain.month => '${d.month}/${d.year}',
+      _Grain.year => '${d.year}',
+    };
+    return '${f(w.first.date)} – ${f(w.last.date)}';
+  }
+
+  String _labelFor(DayStat d) => switch (_grain) {
+    _Grain.day => _dayShort[d.date.weekday - 1],
+    _Grain.week => '${d.date.day}.${d.date.month}.',
+    _Grain.month => _monthShort[d.date.month - 1],
+    _Grain.year => '${d.date.year}',
+  };
+
+  int get _goal => widget.goal * _grain.days;
+  int get _newGoal => widget.newGoal * _grain.days;
+
+  Widget _grainPicker() {
+    return Row(
+      children: [
+        for (final g in _Grain.values)
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap:
+                  () => setState(() {
+                    _grain = g;
+                    _offset = 0;
+                    _selected = null;
+                  }),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                height: 34,
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color:
+                      g == _grain
+                          ? kToneBlue.solidA.withValues(alpha: 0.14)
+                          : null,
+                  borderRadius: BorderRadius.circular(17),
+                ),
+                child: Text(
+                  g.label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: g == _grain ? FontWeight.w800 : FontWeight.w600,
+                    color: g == _grain ? kToneBlue.accent : kMuted,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -282,7 +488,7 @@ class _WeekChartState extends State<WeekChart> {
   }
 
   Widget _chart(List<DayStat> week) {
-    var maxVal = math.max(widget.goal, widget.newGoal);
+    var maxVal = math.max(_goal, _newGoal);
     for (final d in week) {
       if (d.total > maxVal) maxVal = d.total;
     }
@@ -290,11 +496,13 @@ class _WeekChartState extends State<WeekChart> {
     final step = _stepFor(maxVal);
     final top = ((maxVal + step - 1) ~/ step) * step; // horní okraj osy
     final scale = top.toDouble();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth;
         final colW = (width - _gutter) / week.length;
+        _barW = math.min(24.0, math.max(8.0, colW - 6));
         return TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: 1),
           duration: const Duration(milliseconds: 500),
@@ -343,13 +551,8 @@ class _WeekChartState extends State<WeekChart> {
                       child: IgnorePointer(
                         child: CustomPaint(
                           painter: _GoalLine(
-                            height: widget.goal / scale * _plotHeight,
-                            color:
-                                Color.lerp(
-                                  kToneBlue.solidA,
-                                  Colors.white,
-                                  0.55,
-                                )!,
+                            height: _goal / scale * _plotHeight,
+                            color: kToneBlue.solidA.withValues(alpha: 0.55),
                           ),
                         ),
                       ),
@@ -362,8 +565,13 @@ class _WeekChartState extends State<WeekChart> {
                       child: IgnorePointer(
                         child: CustomPaint(
                           painter: _GoalLine(
-                            height: widget.newGoal / scale * _plotHeight,
-                            color: kToneBlue.solidA.withValues(alpha: 0.55),
+                            height: _newGoal / scale * _plotHeight,
+                            color:
+                                Color.lerp(
+                                  kToneBlue.solidA,
+                                  Colors.white,
+                                  isDark ? 0.0 : 0.55,
+                                )!,
                           ),
                         ),
                       ),
@@ -380,7 +588,7 @@ class _WeekChartState extends State<WeekChart> {
                               child: _column(
                                 week[i],
                                 i,
-                                isToday: i == week.length - 1,
+                                isToday: _offset == 0 && i == week.length - 1,
                                 scale: scale,
                                 grow: grow,
                               ),
@@ -393,10 +601,10 @@ class _WeekChartState extends State<WeekChart> {
                         builder: (context) {
                           final d = week[sel];
                           final both =
-                              d.total >= widget.goal &&
+                              d.total >= _goal &&
                               d.total > 0 &&
                               d.learned > 0 &&
-                              d.learned >= widget.newGoal;
+                              d.learned >= _newGoal;
                           final cx = _gutter + (sel + 0.5) * colW;
                           final barTop =
                               _chartHeight -
@@ -465,8 +673,8 @@ class _WeekChartState extends State<WeekChart> {
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final selected = _selected == i;
-    final reached = d.total >= widget.goal && d.total > 0;
-    final newReached = d.learned > 0 && d.learned >= widget.newGoal;
+    final reached = d.total >= _goal && d.total > 0;
+    final newReached = d.learned > 0 && d.learned >= _newGoal;
     final both = reached && newReached; // fajfka jen při splnění obou cílů
     final dark = Color.lerp(kToneBlue.solidA, kSurface, isDark ? 0 : 0.35)!;
     final light =
@@ -500,14 +708,14 @@ class _WeekChartState extends State<WeekChart> {
       );
       if (border == null) {
         return Container(
-          width: _barWidth,
+          width: _barW,
           height: hh,
           decoration: BoxDecoration(color: fill, borderRadius: radius),
         );
       }
       // Obrys bez spodní čáry: jednotný okraj se protáhne pod základnu a ořízne.
       return SizedBox(
-        width: _barWidth,
+        width: _barW,
         height: hh,
         child: ClipRect(
           child: OverflowBox(
@@ -515,7 +723,7 @@ class _WeekChartState extends State<WeekChart> {
             minHeight: hh + 4,
             maxHeight: hh + 4,
             child: Container(
-              width: _barWidth,
+              width: _barW,
               height: hh + 4,
               decoration: BoxDecoration(
                 color: fill,
@@ -538,7 +746,7 @@ class _WeekChartState extends State<WeekChart> {
     } else {
       final barH = math.max(hTotal, radiusVal * 2);
       bar = SizedBox(
-        width: _barWidth,
+        width: _barW,
         height: barH,
         child: Stack(
           alignment: Alignment.bottomCenter,
@@ -588,7 +796,7 @@ class _WeekChartState extends State<WeekChart> {
       );
     }
 
-    final label = _dayShort[d.date.weekday - 1];
+    final label = _labelFor(d);
     return Column(
       children: [
         SizedBox(
@@ -612,7 +820,9 @@ class _WeekChartState extends State<WeekChart> {
                   behavior: HitTestBehavior.opaque,
                   onTap: () => setState(() => _selected = selected ? null : i),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: _barW < 24 ? 3 : 6,
+                    ),
                     child: bar,
                   ),
                 ),

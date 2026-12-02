@@ -4,6 +4,7 @@ import '../models/level.dart';
 import '../services/motivation.dart';
 import '../study_controller.dart';
 import '../theme.dart';
+import 'badge_shield.dart';
 import 'level_shield.dart';
 import 'pill_button.dart';
 
@@ -21,6 +22,7 @@ Future<void> showAchievements(
           list: list,
           total: c.totalWords,
           levels: c.course.levels,
+          badges: c.visibleBadges,
         ),
   );
 }
@@ -31,6 +33,7 @@ class _Style {
   final String title;
   final String subtitle;
   final LevelStep? level; // u úrovně se místo kruhu kreslí štít
+  final int? badge; // u milníku se kreslí odznak podle vzácnosti
   final String? hint; // u úrovně: co s ní můžeš dělat
   final Tone? tone; // tón tlačítka; null = odvodí se z colors.last (úrovně)
   const _Style(
@@ -41,6 +44,7 @@ class _Style {
     this.level,
     this.hint,
     this.tone,
+    this.badge,
   ]);
 }
 
@@ -75,6 +79,7 @@ _Style _styleOf(Achievement a, int total, List<LevelStep> levels) {
         null,
         null,
         kToneAmber,
+        a.value,
       );
     case AchievementType.level:
       final lv = levels.firstWhere((l) => l.code == a.code);
@@ -93,10 +98,12 @@ class _AchievementDialog extends StatelessWidget {
   final List<Achievement> list;
   final int total;
   final List<LevelStep> levels;
+  final List<int> badges;
   const _AchievementDialog({
     required this.list,
     required this.total,
     required this.levels,
+    required this.badges,
   });
 
   @override
@@ -113,7 +120,7 @@ class _AchievementDialog extends StatelessWidget {
             children: [
               for (var i = 0; i < list.length; i++) ...[
                 if (i > 0) const SizedBox(height: 22),
-                _Row(style: _styleOf(list[i], total, levels)),
+                _Row(style: _styleOf(list[i], total, levels), badges: badges),
               ],
               const SizedBox(height: 26),
               Builder(
@@ -136,7 +143,8 @@ class _AchievementDialog extends StatelessWidget {
 
 class _Row extends StatelessWidget {
   final _Style style;
-  const _Row({required this.style});
+  final List<int> badges;
+  const _Row({required this.style, required this.badges});
 
   @override
   Widget build(BuildContext context) {
@@ -151,6 +159,13 @@ class _Row extends StatelessWidget {
           child:
               style.level != null
                   ? LevelShield(level: style.level!, earned: true, width: 84)
+                  : style.badge != null
+                  ? BadgeShield(
+                    milestone: style.badge!,
+                    visible: badges,
+                    earned: true,
+                    width: 92,
+                  )
                   : Container(
                     width: 92,
                     height: 92,

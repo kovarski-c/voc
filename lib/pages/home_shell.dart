@@ -9,9 +9,11 @@ import 'home_view.dart';
 import 'placement_page.dart';
 import 'session_views.dart';
 import 'settings_page.dart';
+import 'stats_page.dart';
 import 'word_list_page.dart';
 
-/// Hlavní kostra aplikace se spodní lištou: domů / karty / slova / nastavení.
+/// Hlavní kostra aplikace se spodní lištou: domů / karty / slova / statistiky /
+/// nastavení.
 class HomeShell extends StatefulWidget {
   final StudyController controller;
   final VoidCallback onChangeCourse;
@@ -32,7 +34,8 @@ class _HomeShellState extends State<HomeShell> {
   static const int _home = 0;
   static const int _cards = 1;
   static const int _words = 2;
-  static const int _settings = 3;
+  static const int _stats = 3;
+  static const int _settings = 4;
 
   int _tab = _home;
   bool _celebrating = false;
@@ -163,6 +166,7 @@ class _HomeShellState extends State<HomeShell> {
                   onStart: _start,
                   onChangeCourse: widget.onChangeCourse,
                   onOpenSettings: () => setState(() => _tab = _settings),
+                  onOpenStats: () => setState(() => _tab = _stats),
                 ),
           ),
           ListenableBuilder(
@@ -180,6 +184,7 @@ class _HomeShellState extends State<HomeShell> {
             },
           ),
           WordListPage(controller: c),
+          StatsPage(controller: c),
           SettingsPage(controller: c, onChangeCourse: widget.onChangeCourse),
         ],
       ),
