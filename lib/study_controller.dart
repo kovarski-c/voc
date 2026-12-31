@@ -79,6 +79,7 @@ class StudyController extends ChangeNotifier {
       Motivation.streakMinCards,
       Motivation.maxFreezes,
     );
+    _migrateVocabBase();
     _seedVocab();
     _recordVocab();
     await syncReminder();
@@ -306,9 +307,27 @@ class StudyController extends ChangeNotifier {
       store.vocab[d] = cur;
       cur = math.max(0, cur - (store.history[d]?[1] ?? 0));
     }
-    store.vocab[first - 1] = cur;
+    // co zbylo před prvním dnem, není v denních statistikách: výchozí stav
+    store.vocabBase = cur;
+    store.vocabBaseSet = true;
     store.scheduleSave();
   }
+
+  /// Starší verze grafu ukládala výchozí stav jako bod den před prvním dnem
+  /// aktivity. Přesune se do [ProgressStore.vocabBase].
+  void _migrateVocabBase() {
+    if (store.vocabBaseSet) return;
+    if (store.vocab.isEmpty) return; // nastaví _seedVocab
+    store.vocabBaseSet = true;
+    final m = store.vocab.keys.reduce(math.min);
+    if (store.history[m] == null && store.vocab.containsKey(m + 1)) {
+      store.vocabBase = store.vocab.remove(m)!;
+    }
+    store.scheduleSave();
+  }
+
+  /// Slova mimo graf (viz [ProgressStore.vocabBase]).
+  int get vocabBase => store.vocabBase;
 
   /// Růst slovní zásoby za posledních [span] dní ([null] = odvždy), jeden bod
   /// na den; dny bez záznamu přebírají poslední známou hodnotu.
@@ -320,11 +339,12 @@ class StudyController extends ChangeNotifier {
     var cur = 0;
     final before = v.keys.where((k) => k <= from);
     if (before.isNotEmpty) cur = v[before.reduce(math.max)]!;
+    final base = store.vocabBase;
     final out = <VocabPoint>[];
     for (var d = from; d <= today; d++) {
       if (v[d] != null) cur = v[d]!;
       if (d == today) cur = learnedCount;
-      out.add(VocabPoint(d, dateOf(d), cur));
+      out.add(VocabPoint(d, dateOf(d), math.max(0, cur - base)));
     }
     return out;
   }

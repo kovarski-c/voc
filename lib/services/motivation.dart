@@ -136,6 +136,7 @@ class Motivation {
     for (final l in levels) {
       if (learnedCount >= l.threshold && !store.levelCodes.contains(l.code)) {
         store.levelCodes.add(l.code);
+        store.levelYears[l.code] = Scheduler.studyDate(now).year;
         out.add(Achievement(AchievementType.level, l.threshold, l.code));
         levelUp = true;
         store.scheduleSave();
@@ -146,6 +147,7 @@ class Motivation {
     for (final m in milestones) {
       if (badgeCount >= m && !store.badges.contains(m)) {
         store.badges.add(m);
+        store.badgeYears[m] = Scheduler.studyDate(now).year;
         if (!levelUp) out.add(Achievement(AchievementType.milestone, m));
         store.scheduleSave();
       }

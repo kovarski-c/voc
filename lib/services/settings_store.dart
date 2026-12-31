@@ -98,7 +98,15 @@ class AppSettings {
   bool seenExcludeHelp;
   bool seenTipsHelp;
 
+  /// Rok, jehož roční shrnutí se už samo otevřelo.
+  int seenSummaryYear;
+
+  /// Předsevzetí: cílová délka série ve dnech (0 = žádné).
+  int streakTarget;
+
   AppSettings({
+    this.seenSummaryYear = 0,
+    this.streakTarget = 0,
     this.courseId,
     Map<String, CourseSettings>? courses,
     CourseSettings? legacy,
@@ -136,6 +144,8 @@ class AppSettings {
         'remt': reminderMinutes,
         'sxh': seenExcludeHelp ? 1 : 0,
         'sth': seenTipsHelp ? 1 : 0,
+        'ysum': seenSummaryYear,
+        'stgt': streakTarget,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> m) {
@@ -150,6 +160,8 @@ class AppSettings {
     }
     return AppSettings(
       courseId: m['course'] as String?,
+      seenSummaryYear: (m['ysum'] as num?)?.toInt() ?? 0,
+      streakTarget: (m['stgt'] as num?)?.toInt() ?? 0,
       courses: courses,
       // starý soubor: společné hodnoty ve stejných klíčích na nejvyšší úrovni
       legacy: cs == null ? CourseSettings.fromJson(m) : null,

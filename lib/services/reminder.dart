@@ -73,6 +73,32 @@ class Reminder {
   /// Poslední den s denním oznámením (dál jen týdenní "vraťte se").
   static const int _dailyUntil = 8;
 
+  static const int _yearId = 100;
+
+  /// Oznámení 31. 12. v čase připomínky (po termínu až na další rok).
+  static Future<void> _scheduleYearSummary(int minutes) async {
+    final now = tz.TZDateTime.now(tz.local);
+    tz.TZDateTime at(int year) => tz.TZDateTime(
+      tz.local, year, 12, 31, minutes ~/ 60, minutes % 60);
+    var when = at(now.year);
+    if (!when.isAfter(now)) when = at(now.year + 1);
+    await _plugin.zonedSchedule(
+      id: _yearId,
+      title: 'Tvoje roční shrnutí je tady',
+      body: 'Podívej se, co všechno ses letos naučil(a).',
+      scheduledDate: when,
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'year_summary',
+          'Roční shrnutí',
+          channelDescription: 'Jednou ročně upozorní na roční shrnutí.',
+          icon: 'ic_notification',
+        ),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
+  }
+
   /// Zruší staré připomínky a podle nastavení naplánuje novou řadu.
   /// [lastActiveDay] = poslední studijní den započítaný do série
   /// (viz StreakStore.lastActiveDay). Oznámení jsou jednorázová a plánují se
@@ -88,7 +114,9 @@ class Reminder {
       for (var id = 1; id <= _maxIds; id++) {
         await _plugin.cancel(id: id);
       }
+      await _plugin.cancel(id: _yearId);
       if (!enabled) return;
+      await _scheduleYearSummary(minutes);
 
       final now = tz.TZDateTime.now(tz.local);
       // Čas připomínky dnes (může být už v minulosti) a jeho studijní den.

@@ -51,6 +51,11 @@ class ProgressStore {
   /// Počet naučených slov na konci dne (studijní den -> slov). Z toho je graf
   /// růstu slovní zásoby.
   final Map<int, int> vocab = {};
+
+  /// Slova, která byla ve slovní zásobě už před prvním sledovaným dnem grafu
+  /// (Umím, test, neevidovaná). Do grafu se nepočítají.
+  int vocabBase = 0;
+  bool vocabBaseSet = false;
   int streak = 0;
   int bestStreak = 0;
   int lastActiveDay = 0;
@@ -66,6 +71,10 @@ class ProgressStore {
   /// Kódy dosažených úrovní slovní zásoby ('A1', ...).
   final Set<String> levelCodes = {};
   bool levelsSeeded = false;
+
+  /// Rok získání odznaku (milník -> rok) a úrovně (kód -> rok).
+  final Map<int, int> badgeYears = {};
+  final Map<String, int> levelYears = {};
 
   /// Úvodní výběr úrovně už proběhl (nebo ho uživatel přeskočil).
   bool placementDone = false;
@@ -169,6 +178,8 @@ class ProgressStore {
         cards.clear();
         history.clear();
         vocab.clear();
+        vocabBase = 0;
+        vocabBaseSet = false;
         prioritized.clear();
         excluded.clear();
       }
@@ -187,6 +198,8 @@ class ProgressStore {
     (m['vc'] as Map<String, dynamic>?)?.forEach(
       (k, v) => vocab[int.parse(k)] = (v as num).toInt(),
     );
+    vocabBase = (m['vb'] as num?)?.toInt() ?? 0;
+    vocabBaseSet = ((m['vbs'] as num?)?.toInt() ?? 0) == 1;
     streak = (m['s'] as num?)?.toInt() ?? 0;
     bestStreak = (m['b'] as num?)?.toInt() ?? 0;
     lastActiveDay = (m['l'] as num?)?.toInt() ?? 0;
@@ -197,6 +210,12 @@ class ProgressStore {
     badgeBase = (m['bb'] as num?)?.toInt() ?? 0;
     levelCodes.addAll(List<String>.from((m['lv'] as List?) ?? const []));
     levelsSeeded = ((m['lvSeeded'] as num?)?.toInt() ?? 0) == 1;
+    (m['by'] as Map<String, dynamic>?)?.forEach(
+      (k, v) => badgeYears[int.parse(k)] = (v as num).toInt(),
+    );
+    (m['ly'] as Map<String, dynamic>?)?.forEach(
+      (k, v) => levelYears[k] = (v as num).toInt(),
+    );
     placementDone = ((m['pl'] as num?)?.toInt() ?? 0) == 1;
   }
 
@@ -207,6 +226,8 @@ class ProgressStore {
     return {
       'h': {for (final e in history.entries) '${e.key}': e.value},
       'vc': {for (final e in vocab.entries) '${e.key}': e.value},
+      'vb': vocabBase,
+      'vbs': vocabBaseSet ? 1 : 0,
       's': streak,
       'b': bestStreak,
       'l': lastActiveDay,
@@ -218,6 +239,8 @@ class ProgressStore {
       'lv': levelCodes.toList()..sort(),
       'lvSeeded': levelsSeeded ? 1 : 0,
       'pl': placementDone ? 1 : 0,
+      'by': {for (final e in badgeYears.entries) '${e.key}': e.value},
+      'ly': levelYears,
     };
   }
 

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../services/year_summary.dart';
 import '../study_controller.dart';
 import '../theme.dart';
 import '../widgets/streak_card.dart';
@@ -10,7 +11,12 @@ import '../widgets/week_chart.dart';
 /// posledních dní s historií.
 class StatsPage extends StatelessWidget {
   final StudyController controller;
-  const StatsPage({super.key, required this.controller});
+  final VoidCallback onOpenSummary;
+  const StatsPage({
+    super.key,
+    required this.controller,
+    required this.onOpenSummary,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -32,9 +38,28 @@ class StatsPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
+                if (YearSummary.available(c.streakStore)) ...[
+                  FilledButton(
+                    onPressed: onOpenSummary,
+                    child: Text('Roční shrnutí ${YearSummary.year()}'),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                if (c.settings.streakTarget > 0) ...[
+                  Text(
+                    'Předsevzetí: série ${c.streak} / '
+                    '${c.settings.streakTarget} dní',
+                    style: TextStyle(color: kInk, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 StreakCard(controller: c),
                 const SizedBox(height: 16),
-                VocabChart(series: c.vocabSeries),
+                VocabChart(
+                  series: c.vocabSeries,
+                  baseline: c.vocabBase,
+                  total: c.learnedCount,
+                ),
                 const SizedBox(height: 16),
                 WeekChart(
                   history: c.lastDays(1460),

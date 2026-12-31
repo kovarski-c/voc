@@ -23,7 +23,17 @@ class VocabChart extends StatefulWidget {
   /// `StudyController.vocabSeries`.
   final List<VocabPoint> Function(int? span) series;
 
-  const VocabChart({super.key, required this.series});
+  /// Slova mimo graf (výchozí stav) a celkový počet slov: když je [baseline]
+  /// kladná, ukáže se pod číslem poznámka.
+  final int baseline;
+  final int total;
+
+  const VocabChart({
+    super.key,
+    required this.series,
+    this.baseline = 0,
+    this.total = 0,
+  });
 
   @override
   State<VocabChart> createState() => _VocabChartState();
@@ -83,6 +93,15 @@ class _VocabChartState extends State<VocabChart> {
               color: sel != null || delta <= 0 ? kMuted : accent,
             ),
           ),
+          if (widget.baseline > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                'Celkem ${widget.total} ${_words(widget.total)}, v grafu jsou '
+                'bez ${widget.baseline} (Umím, test nebo z doby před sledováním).',
+                style: TextStyle(fontSize: 11.5, color: kMuted, height: 1.3),
+              ),
+            ),
           const SizedBox(height: 14),
           if (pts.length < 2)
             SizedBox(

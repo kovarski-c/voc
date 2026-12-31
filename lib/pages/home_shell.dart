@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/course.dart';
+import '../services/settings_store.dart';
 import '../services/study_session.dart';
+import '../services/year_summary.dart';
 import '../study_controller.dart';
 import '../theme.dart';
 import '../widgets/achievement_dialog.dart';
@@ -11,6 +14,7 @@ import 'session_views.dart';
 import 'settings_page.dart';
 import 'stats_page.dart';
 import 'word_list_page.dart';
+import 'year_summary_page.dart';
 
 /// Hlavní kostra aplikace se spodní lištou: domů / karty / slova / statistiky /
 /// nastavení.
@@ -19,8 +23,11 @@ class HomeShell extends StatefulWidget {
   final VoidCallback onChangeCourse;
   final VoidCallback? onBackToLanguage;
 
+  final List<Course> courses;
+
   const HomeShell({
     super.key,
+    required this.courses,
     required this.controller,
     required this.onChangeCourse,
     this.onBackToLanguage,
@@ -30,7 +37,7 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   static const int _home = 0;
   static const int _cards = 1;
   static const int _words = 2;
@@ -44,18 +51,51 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     widget.controller.addListener(_onController);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _maybeAskPlacement();
-      _maybeExplainExclude();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (widget.controller.needsPlacement) {
+        _maybeAskPlacement();
+      } else {
+        await _maybeExplainExclude();
+        _maybeShowSummary();
+      }
     });
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _maybeShowSummary();
+  }
+
+  /// Samo se otevře jednou, od 31. 12. do 31. 1., a jen když se nic neděje.
+  void _maybeShowSummary() {
+    final c = widget.controller;
+    if (!mounted || c.needsPlacement || c.phase != Phase.idle) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    if (!YearSummary.inWindow() || !YearSummary.available(c.streakStore)) return;
+    if (c.settings.seenSummaryYear == YearSummary.year()) return;
+    _openSummary();
+  }
+
+  void _openSummary() {
+    final c = widget.controller;
+    c.settings.seenSummaryYear = YearSummary.year();
+    SettingsStore.save(c.settings);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder:
+            (_) => YearSummaryPage(controller: c, courses: widget.courses),
+      ),
+    );
+  }
+
   /// Jednou (nový uživatel i po aktualizaci) vysvětlí rozdíl Umím / Neučit.
-  void _maybeExplainExclude() {
+  Future<void> _maybeExplainExclude() async {
     final c = widget.controller;
     if (!mounted || c.needsPlacement || c.settings.seenExcludeHelp) return;
     c.markExcludeHelpSeen();
-    showDialog<void>(
+    await showDialog<void>(
       context: context,
       builder:
           (ctx) => AlertDialog(
@@ -102,6 +142,7 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.controller.removeListener(_onController);
     super.dispose();
   }
@@ -184,7 +225,7 @@ class _HomeShellState extends State<HomeShell> {
             },
           ),
           WordListPage(controller: c),
-          StatsPage(controller: c),
+          StatsPage(controller: c, onOpenSummary: _openSummary),
           SettingsPage(controller: c, onChangeCourse: widget.onChangeCourse),
         ],
       ),

@@ -552,7 +552,12 @@ class _WeekChartState extends State<WeekChart> {
                         child: CustomPaint(
                           painter: _GoalLine(
                             height: _goal / scale * _plotHeight,
-                            color: kToneBlue.solidA.withValues(alpha: 0.55),
+                            color:
+                                Color.lerp(
+                                  kToneBlue.solidA,
+                                  kSurface,
+                                  isDark ? 0.6 : (0.55 * 1.3),
+                                )!,
                           ),
                         ),
                       ),
@@ -570,7 +575,7 @@ class _WeekChartState extends State<WeekChart> {
                                 Color.lerp(
                                   kToneBlue.solidA,
                                   Colors.white,
-                                  isDark ? 0.0 : 0.55,
+                                  isDark ? 0.0 : 0.35,
                                 )!,
                           ),
                         ),

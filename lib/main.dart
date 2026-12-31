@@ -226,6 +226,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       home = HomeShell(
         key: ValueKey(_controller!.course.id),
         controller: _controller!,
+        courses: _courses,
         onChangeCourse: _showPicker,
         onBackToLanguage: _backToLanguage,
       );
