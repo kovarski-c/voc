@@ -198,8 +198,7 @@ class SettingsPage extends StatelessWidget {
                         Expanded(
                           child: _Choice(
                             label: 'Představit',
-                            selected:
-                                c.cs.newWordMode == NewWordMode.introduce,
+                            selected: c.cs.newWordMode == NewWordMode.introduce,
                             onTap:
                                 () => c.setNewWordMode(NewWordMode.introduce),
                           ),
@@ -208,8 +207,7 @@ class SettingsPage extends StatelessWidget {
                         Expanded(
                           child: _Choice(
                             label: 'Zkusit vybavit',
-                            selected:
-                                c.cs.newWordMode == NewWordMode.recall,
+                            selected: c.cs.newWordMode == NewWordMode.recall,
                             onTap: () => c.setNewWordMode(NewWordMode.recall),
                           ),
                         ),
@@ -395,7 +393,7 @@ class SettingsPage extends StatelessWidget {
                   ],
                 ),
               ),
-              if (backupAvailable) ...[
+              if ((backupAvailable || !backupAvailable)) ...[
                 const SizedBox(height: 16),
                 _Section(
                   title: 'Záloha postupu',
@@ -600,22 +598,22 @@ class _ThemeOption extends StatelessWidget {
             SizedBox(
               height: 20, // stálá výška řádku (fajfka je 20 px, kolečka 18)
               child: Row(
-              children: [
-                for (final tone in [p.toneBlue, p.toneGreen, p.toneAmber])
-                  Container(
-                    width: 18,
-                    height: 18,
-                    margin: const EdgeInsets.only(right: 6),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: tone.solid,
+                children: [
+                  for (final tone in [p.toneBlue, p.toneGreen, p.toneAmber])
+                    Container(
+                      width: 18,
+                      height: 18,
+                      margin: const EdgeInsets.only(right: 6),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: tone.solid,
+                      ),
                     ),
-                  ),
-                const Spacer(),
-                if (selected)
-                  Icon(Icons.check_circle_rounded, size: 20, color: kBlue),
-              ],
-            ),
+                  const Spacer(),
+                  if (selected)
+                    Icon(Icons.check_circle_rounded, size: 20, color: kBlue),
+                ],
+              ),
             ),
             const SizedBox(height: 10),
             Text(
